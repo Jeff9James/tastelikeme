@@ -1,0 +1,53 @@
+---
+name: tastelikeme
+description: Generate content in a person's own taste and learn from their feedback, using the tastelikeme CLI. Use when the user wants work that matches the things they save (Pinterest, are.na, X bookmarks, a local folder), asks you to generate and judge pieces against their taste, or asks to run or continue a taste loop.
+---
+
+# tastelikeme
+
+Turn the user's saved references into a taste loop. The CLI stores and retrieves. You are the intelligence: you look at images, write descriptions, generate pieces and judge them.
+
+Run it as: `tastelikeme --json --non-interactive <command>`
+Not installed: `uvx --from git+https://github.com/Unselfisheologism/tastelikeme tastelikeme --json --non-interactive <command>`
+
+## Principles (from the author's design, 2026-11-17)
+
+1. **CLI, not MCP.** Every agent can run shell commands. Humans get interactive prompts. Agents use flags and `--json`.
+2. **Ask for a source first.** Before anything else, the user picks where their taste lives: are.na, Pinterest, X bookmarks, a local folder, a Figma file. Do not guess a source.
+3. **Vision is mandatory for images.** If the references are images you must open and look at them. If you cannot see images, say so and mark descriptions `[text-only]`. Never describe an image you did not look at.
+4. **Match modality.** What you generate must be the same kind of thing as the references. Image references mean image output. Text references mean text output. If the user asks for a different modality than their references, tell them the taste data does not cover it.
+5. **Loop, proactively.** Generate continuously, without waiting to be asked, on the cadence the user set. The user owns the cadence, whoever drives the CLI. Keep going until the user says stop.
+6. **Every piece gets a verdict.** Thumbs up or down, plus an optional note on what was liked or disliked. Log it locally beside the piece.
+7. **Feedback is specific, not social.** Ask for the part that worked or missed. No compliments, no venting. They carry no signal. If the verdict is vague, ask once for the part.
+8. **Branch, never predefine.** People like different things for different purposes. The CLI clusters saved items and verdicts into themes by embedding. Never impose categories like "retro" or "stickman". Names are optional, human-readable, and written by you from the references.
+9. **Files are the truth.** Your context will be compacted. Re-read the brief before every generation. Never rely on remembered taste.
+10. **No API keys.** Never ask the user for one.
+
+## Setup
+
+1. `init` once. Set cadence with `config --set cadence=<3d|weekly|off>`.
+2. `ingest <pinterest-export|folder|arena|x-export|pinterest> <target>`. For Pinterest use `pinterest-export` with the data export zip (Settings, Privacy and data, Request your data).
+3. `prompt` returns undescribed items and a creative-director prompt. Look at each item, describe subject, palette, composition, mood and why it works. Save with `describe --stdin` (JSON lines `{"id","description"}`).
+4. `canon` shows the emergent clusters. Optionally `label <cluster> "<name>"`.
+
+## Each generation
+
+1. `due` says whether one is due. Run when due or when the user asks.
+2. `next --request "<what to make>" --purpose <thumbnail|script|tweet|...>`. Open every image under LOOK AT THESE IMAGES FIRST. Follow the rubric and the liked and disliked exemplars.
+3. Make the piece. Do not copy a reference. Take its principles and compose something original.
+4. `log --request "..." --purpose ... --text "..."` or `--file <path>`. Keep the piece id.
+5. Optional critic gate: `critic prompt --piece P --target <canon id|image> --slot S`, give it to an independent agent, then `critic record ...`. Pass is 8/10 or more.
+6. Show the user the piece and ask for up or down. `verdict --piece <id> --up|--down`.
+7. If the result has `needs_followup`, ask that exact question. Then `verdict --piece <id> --feedback "<their answer>" --aspect <palette|layout|pacing|subject|tone>`.
+8. If `distill_due` is true: run `distill`, write the rubric, save with `rubric set --text "..."`.
+
+## When the user says stop
+
+Run `distill --all`, save the rubric with `rubric set`, and tell the user that the rubric plus the liked and disliked exemplars is their reusable taste eval. The logs are the raw data. The rubric is the distilled eval.
+
+## Do not
+
+- Do not invent categories. Clusters are computed.
+- Do not skip the verdict step or log a verdict the user did not give.
+- Do not run two writers on one store.
+- Do not send the user's canon, verdicts or store anywhere public.
