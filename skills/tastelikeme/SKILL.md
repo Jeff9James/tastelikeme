@@ -56,7 +56,9 @@ Run `distill --all`, save the rubric with `rubric set`, and tell the user that t
 
 When the user asks you to remake a video and provides a link:
 
-1. Download the video only so you can inspect its frames. Make a contact sheet and inspect one full frame. Do not reuse the downloaded video as the remake.
-2. Rebuild every scene by hand in Pillow. Draw at 2x the target resolution (2x supersampling), then render the finished scene images as PNG frames.
-3. Keep the original scene order and match the video's duration. Encode the rendered frames with ffmpeg using libx264.
-4. Describe panels honestly: if a panel stands in for real footage, say plainly that it is drawn, not photographed.
+1. Use `yt-dlp` and `ffmpeg` to inspect source frames only. Make a contact sheet and inspect at least one full frame. Do not reuse the downloaded video as the remake.
+2. Rebuild every scene by hand in Pillow, using numpy when useful. Use shared helpers for text, paper texture and vignette. Draw at 2x the target resolution (2x supersampling), then render the finished scene images as PNG frames.
+3. For pixel icons, draw them at 32px and scale with nearest-neighbor resampling. For an orbit or ring of icons, vary their scale with depth. When a figure is needed, build a silhouette mask and apply a vertical gradient fill.
+4. Keep scene order and match the source duration, frame rate and aspect ratio. Encode the rendered frames with ffmpeg using libx264.
+5. Match the source's visual treatment as well as its scene sequence. Flat silhouettes are a poor substitute when the reference uses soft, glowing figures. Add glow and atmospheric detail where the source has them; do not treat a scene match as sufficient.
+6. State simplifications plainly. If a panel stands in for real footage, say plainly that it is drawn, not photographed. Disclose meaningful cuts, omitted audio, or other differences from the source.
