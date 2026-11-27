@@ -51,3 +51,12 @@ Run `distill --all`, save the rubric with `rubric set`, and tell the user that t
 - Do not skip the verdict step, and never log a verdict the user did not give.
 - Do not run two writers on one store.
 - Do not send the user's canon, verdicts or store anywhere public.
+
+## Remake a video from a link
+
+When the user asks you to remake a video and provides a link:
+
+1. Download the video only so you can inspect its frames. Make a contact sheet and inspect one full frame. Do not reuse the downloaded video as the remake.
+2. Rebuild every scene by hand in Pillow. Draw at 2x the target resolution (2x supersampling), then render the finished scene images as PNG frames.
+3. Keep the original scene order and match the video's duration. Encode the rendered frames with ffmpeg using libx264.
+4. Describe panels honestly: if a panel stands in for real footage, say plainly that it is drawn, not photographed.
