@@ -61,6 +61,10 @@ Each pin becomes an image item: a `736x` i.pinimg.com URL rebuilt from the expor
 6. **Re-distill** is verdict-triggered: after every ~20 new verdict events (a changed vote counts again; feedback amendments do not count) (`config --set distill_every=N`), `brief` and `verdict` report `distill_due`. `distill` prints a prompt for your agent, which saves the result with `rubric set`. The rubric plus marked exemplars is input for your own agent judge, not an implemented or calibrated scoring engine. Scoped rubrics do not clear the global distill reminder.
 7. **Cadence** is a config value (`init --cadence 3d`, `config --set cadence=weekly`, `off` to stop). `due` reports whether a generation is due, for a human or an agent driver alike.
 
+## Agent skill
+
+A ready-made skill for your coding agent lives at [`skills/tastelikeme/SKILL.md`](skills/tastelikeme/SKILL.md). It is also published in [Unselfisheologism/skills](https://github.com/Unselfisheologism/skills/tree/main/tastelikeme).
+
 ## Agent instructions (copy-paste into your agent's instructions)
 
 ```
