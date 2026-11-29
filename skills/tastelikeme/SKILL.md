@@ -36,10 +36,11 @@ If it is not installed: `uvx --from git+https://github.com/Unselfisheologism/tas
 2. `next --request "<what to make>" --purpose <thumbnail|script|tweet|...>`. Open every image under LOOK AT THESE IMAGES FIRST. Follow the rubric and the liked and disliked exemplars.
 3. Make the piece. Do not copy a reference. Take its principles and compose something original.
 4. `log --request "..." --purpose ... --text "..."` or `--file <path>`. Keep the piece id.
-5. Optional critic gate: `critic prompt --piece P --target <canon id|image> --slot S`, hand it to an independent agent, then `critic record ...`. Pass is 8/10 or more.
-6. Show the user the piece and ask for up or down. `verdict --piece <id> --up|--down`.
-7. If the result has `needs_followup`, ask that exact question. Then `verdict --piece <id> --feedback "<their answer>" --aspect <palette|layout|pacing|subject|tone>`.
-8. If `distill_due` is true: run `distill`, write the rubric, save it with `rubric set --text "..."`.
+5. DELIVERY GATE (required, not optional): before showing the user any piece, compare it with the reference or bar at full size and run `gap add --piece P --text "..."` for every difference you can see. Fix them in a new piece, `gap close --id G --by NEW --how "..."`, compare again, and repeat. When truly equal run `gap none --piece NEW --text "what I compared"`. Then `deliver --piece NEW`; if it says NOT DELIVERABLE, iterate and do not send. If you can name what a piece lacks, you already know to iterate; sending it anyway is the failure. Only if a gap cannot be fixed with the method: `deliver --with-open-gaps --reason "..."` and state the gap to the user.
+6. Optional critic gate: `critic prompt --piece P --target <canon id|image> --slot S`, hand it to an independent agent, then `critic record ...`. Pass is 8/10 or more.
+7. Show the user the piece (only once `deliver` passed) and ask for up or down. `verdict --piece <id> --up|--down`.
+8. If the result has `needs_followup`, ask that exact question. Then `verdict --piece <id> --feedback "<their answer>" --aspect <palette|layout|pacing|subject|tone>`.
+9. If `distill_due` is true: run `distill`, write the rubric, save it with `rubric set --text "..."`.
 
 ## When the user says stop
 

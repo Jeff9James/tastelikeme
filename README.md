@@ -119,3 +119,14 @@ MIT licensed.
 
 ## Critic loop (independent judge vs a bar image)
 `tastelikeme critic prompt --piece P --target <canon id|image> --slot S` builds a fresh-context judge brief (rubric: composition 3, palette/material 3, type 2, object 1, story 1; prior round's score and gaps included for consistency). Hand it and both images to an independent agent, then `critic record --piece P --slot S --scores '{...}' --gap '...'`. It returns pass (>= 8/10), continue (fix ALL gaps, max 3 loops), stall (same gap twice or no +1 in 2 rounds: rethink layout, record with --rethought) or stalled (deliver with open gaps stated). `critic show` lists rounds and recurring gaps; `distill` folds recurring gaps into the rubric prompt. The target is always a real bar image, never AI-generated. Pattern adapted from achimala/dream-loop.
+
+## Delivery gate (known shortfalls force another iteration)
+
+Added after a remake went out with its gaps already known ("weaker than yours"). Knowing a gap and sending anyway is the failure this prevents.
+
+1. After making a piece, compare it side by side with the reference at full size, one object at a time.
+2. `tastelikeme gap add --piece P --text "<difference>"` for EVERY difference you see. Each open gap blocks delivery.
+3. Fix them in a NEW piece, `log` it, then `gap close --id G --by NEWPIECE --how "<what changed>"`. A gap can only be closed by a newer piece.
+4. Compare the new piece again and repeat. When truly equal, `gap none --piece NEW --text "<what I compared>"`.
+5. `tastelikeme deliver --piece NEW` exits non-zero ("NOT DELIVERABLE, do not send") while any gap is open or no comparison was logged. Only a deliverable piece goes to the user.
+6. If a gap cannot be fixed with the method, `deliver --with-open-gaps --reason "<why>"` is allowed, and the open gaps must be stated to the user with the piece.

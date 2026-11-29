@@ -342,7 +342,7 @@ def cmd_next(a):
             "If brief.images has paths, open each image with your vision tool BEFORE generating; the descriptions are summaries, the images are the taste.",
             "Generate the piece using the brief as taste. Purpose is a tag, not a taste category.",
             "Log it: tastelikeme log --request <request> --purpose <purpose> --text <content> | --file <path>",
-            "Ask the user for a verdict, then: tastelikeme verdict --piece <id> --up|--down [--feedback ...]"]}); return
+            "GATE: before showing the user anything run `tastelikeme gap add` for every difference vs the reference, then `tastelikeme deliver --piece <id>`. If it refuses, iterate; never send a piece you know is weaker.", "Ask the user for a verdict, then: tastelikeme verdict --piece <id> --up|--down [--feedback ...]"]}); return
     print(render_brief(b))
     print(f"\n## Generate\npurpose: {purpose}. cadence: {d['cadence']} (due: {d['due']}).")
     print("Make the piece, then run: tastelikeme log --request \"...\" --purpose %s --text \"...\"  (or --file PATH)" % purpose)
@@ -457,6 +457,63 @@ def cmd_critic(a):
         out(a, {"rounds": rs, "recurring_gaps": critic.recurring_gaps(s)},
             "\n".join(f"[{r['slot']} r{r['round']}] {r['piece']} {r['total']}/10 gaps: {'; '.join(r['gaps'])}" for r in rs) or "(no critic rounds yet)")
 
+def _gaps(s):
+    """Fold gaps.jsonl into {id: record}. Open until a close op names how it was fixed."""
+    path = s.root / "gaps.jsonl"; g = {}
+    for r in read(path):
+        if r.get("op") == "gap": g[r["id"]] = {**r, "open": True}
+        elif r.get("op") == "close" and r.get("id") in g: g[r["id"]].update(open=False, how=r.get("how"), by=r.get("by"))
+    return g
+
+def cmd_gap(a):
+    """Shortfall ledger. Any difference you notice between the piece and the reference is a gap, and open gaps block `deliver`."""
+    s = store(a); path = s.root / "gaps.jsonl"; gs = _gaps(s)
+    if a.action == "add":
+        if not (a.piece and a.text): die("gap add needs --piece and --text")
+        if a.piece not in s.generations(): die(f"unknown piece {a.piece}; log it first", 1)
+        gid = f"g{len(gs) + 1}"
+        append(path, {"op": "gap", "id": gid, "piece": a.piece, "text": a.text})
+        out(a, {"gap": gid, "piece": a.piece, "open": True}, f"gap {gid} logged for {a.piece}. It blocks delivery until fixed in a new piece and closed.")
+    elif a.action == "none":
+        if not (a.piece and a.text): die("gap none needs --piece and --text: what you compared at full size and found equal")
+        if a.piece not in s.generations(): die(f"unknown piece {a.piece}; log it first", 1)
+        if any(g["open"] for g in gs.values() if g["piece"] == a.piece): die("this piece still has open gaps", 1)
+        append(path, {"op": "compared", "piece": a.piece, "text": a.text})
+        out(a, {"piece": a.piece, "compared": True}, f"comparison recorded for {a.piece}: no remaining gap")
+    elif a.action == "close":
+        if not (a.id and a.how): die("gap close needs --id and --how (what changed) ")
+        if a.id not in gs: die(f"unknown gap {a.id}", 1)
+        if not a.by: die("gap close needs --by <newer piece id> that fixes it; fix and log a new piece first", 1)
+        if a.by not in s.generations(): die(f"unknown piece {a.by}", 1)
+        append(path, {"op": "close", "id": a.id, "how": a.how, "by": a.by})
+        out(a, {"gap": a.id, "open": False}, f"gap {a.id} closed by {a.by}")
+    else:
+        rows = [g for g in gs.values() if (not a.piece or g["piece"] == a.piece)]
+        out(a, {"gaps": rows, "open": sum(g["open"] for g in rows)},
+            "\n".join(f"[{'open' if g['open'] else 'closed'}] {g['id']} {g['piece']}: {g['text']}" for g in rows) or "(no gaps)")
+
+def cmd_deliver(a):
+    """Delivery gate. Refuses to mark a piece deliverable while any known shortfall is open or no comparison was logged."""
+    s = store(a); gens = s.generations()
+    if a.piece not in gens: die(f"unknown piece {a.piece}; log it first", 1)
+    gs = [g for g in _gaps(s).values() if g["piece"] == a.piece]
+    openg = [g for g in gs if g["open"]]
+    crit = critic.records(s, piece=a.piece)
+    problems = []
+    compared = any(r.get("op") == "compared" and r.get("piece") == a.piece for r in read(s.root / "gaps.jsonl"))
+    if not gs and not crit and not compared:
+        problems.append("no side-by-side comparison logged. Compare the piece with the reference, then run `gap add` for EVERY difference (or `critic record` a pass, or `gap none --text <what I compared>` once truly equal). An empty list must be earned by a logged comparison.")
+    if openg:
+        problems.append(f"{len(openg)} open gap(s): " + "; ".join(g["text"] for g in openg) + ". Fix them in a new piece, log it, close each gap with --by, then deliver the NEW piece.")
+    if crit and crit[-1]["total"] < critic.PASS_AT and not a.with_open_gaps:
+        problems.append(f"critic scored {crit[-1]['total']}/10, below {critic.PASS_AT}. Iterate.")
+    if problems and not (a.with_open_gaps and a.reason):
+        out(a, {"deliverable": False, "problems": problems},
+            "NOT DELIVERABLE. Do not send this to the user.\n- " + "\n- ".join(problems)
+            + "\nA known shortfall means iterate first. Only if you truly cannot fix it: --with-open-gaps --reason \"<why>\" and state the gap to the user."); sys.exit(1)
+    append(s.gens_p, {"op": "deliverable", "id": a.piece, "open_gaps": [g["text"] for g in openg], "reason": a.reason})
+    out(a, {"deliverable": True, "open_gaps": [g["text"] for g in openg]}, f"{a.piece} is deliverable" + (" WITH disclosed open gaps: " + "; ".join(g["text"] for g in openg) if openg else ""))
+
 def cmd_status(a):
     s = store(a); items = s.canon().values()
     d = {"root": str(s.root), "canon": len(items), "undescribed": sum(1 for i in items if not i.get("description")),
@@ -495,6 +552,10 @@ def build():
     q = add("critic", cmd_critic, "independent critic loop vs a bar image: prompt | record | show"); q.add_argument("action", choices=["prompt", "record", "show"])
     q.add_argument("--piece"); q.add_argument("--target", help="canon id or image path of the bar image (never an AI-generated target)"); q.add_argument("--slot", help="brief family, e.g. Z, so rounds and prior verdicts chain")
     q.add_argument("--scores", help='JSON, keys: composition, palette_material, type, object, story'); q.add_argument("--gap", action="append"); q.add_argument("--round", type=positive_int); q.add_argument("--rethought", action="store_true")
+    q = add("gap", cmd_gap, "ledger of known shortfalls vs the reference: add | close | list. Open gaps block deliver"); q.add_argument("action", choices=["add", "close", "list", "none"])
+    q.add_argument("--piece"); q.add_argument("--text"); q.add_argument("--id"); q.add_argument("--how"); q.add_argument("--by")
+    q = add("deliver", cmd_deliver, "gate: refuses while a known gap is open or no comparison was logged"); q.add_argument("--piece", required=True)
+    q.add_argument("--with-open-gaps", action="store_true"); q.add_argument("--reason")
     add("status", cmd_status, "counts and config")
     return p
 

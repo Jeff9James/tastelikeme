@@ -255,3 +255,26 @@ class CriticLoop(Hardening):
         self.call('critic', 'record', '--piece', 'p4', '--slot', 'Z', '--scores', sc(1, 1, 1, 0, 0), ok=False)
         self.assertEqual(len(self.call('critic', 'show', '--slot', 'Z')['rounds']), 3)
         self.assertIn('flat boxes', json.dumps(self.call('critic', 'show')['recurring_gaps']).lower())
+
+
+class DeliveryGate(Hardening):
+    def test_known_gap_blocks_delivery_until_fixed(self):
+        img = self.root / 'p.png'; img.write_bytes(b'x')
+        for i in ('a', 'b'): self.call('log', '--request', 'remake', '--file', str(img), '--id', i)
+        # no comparison logged yet: refused
+        self.call('deliver', '--piece', 'a', ok=False)
+        g = self.call('gap', 'add', '--piece', 'a', '--text', 'figure is blocky')
+        self.call('deliver', '--piece', 'a', ok=False)
+        self.call('gap', 'close', '--id', g['gap'], '--how', 'redrew limbs', ok=False)  # needs --by
+        self.call('gap', 'close', '--id', g['gap'], '--how', 'redrew limbs', '--by', 'b')
+        # b has a logged comparison via its own closed-out ledger? no: b needs its own comparison
+        self.call('deliver', '--piece', 'b', ok=False)
+        self.call('gap', 'add', '--piece', 'b', '--text', 'rim line too thin')
+        self.call('deliver', '--piece', 'b', ok=False)
+        self.call('deliver', '--piece', 'b', '--with-open-gaps', ok=False)  # reason required
+        r = self.call('deliver', '--piece', 'b', '--with-open-gaps', '--reason', 'cannot fix')
+        self.assertTrue(r['deliverable'])
+        self.call('log', '--request', 'remake', '--file', str(img), '--id', 'c')
+        self.call('deliver', '--piece', 'c', ok=False)
+        self.call('gap', 'none', '--piece', 'c', '--text', 'full-size compare, equal')
+        self.assertTrue(self.call('deliver', '--piece', 'c')['deliverable'])
