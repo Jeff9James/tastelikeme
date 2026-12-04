@@ -34,11 +34,12 @@ Words lose shape. A brief like "a poster of the road to Emmaus, nice and painter
 8. **Write the checks.** Under `## checks`, 3 to 7 yes/no lines a stranger could tick on the finished piece ("staff is a separate thin line from hand to ground", "no text cut mid-word at the edge").
 9. **Put dislikes in `keep_out`.** Every past dislike the user stated for this kind of piece becomes a line there.
 10. **Run the gate.** `spec check --file <path>`. It exits non-zero and lists every empty slot, `[?` marker, vague word (nice, clean, modern...) and measurable slot with no number. Ask the user about each problem, fix the file, rerun. Do not build until it says ready.
-11. **Show the spec once.** Reply with the spec in a short form and the 1 or 2 real forks you chose a side on. The user can veto. Do not pitch or explain the method.
-12. **Build from the spec only.** Do not add elements it does not name. If you hit a missing detail while building, stop and add it to the spec by asking.
-13. **Verify against the checks, not a reference.** After each render, tick every line under `## checks`. Fix failures before showing the user. If you use `tastelikeme gap`, log each failed check as a gap.
-14. **Keep parts.** When a piece is liked, save its reusable parts (a hooded head, a torn edge, a halftone, a stacked-text block) as code or files next to the spec. The next spec for the same kind starts from them.
-15. **Turn dislikes into rules.** When the user rejects a piece and says why, add a line to that kind's `keep_out` in your next spec and tell them the rule you recorded.
+11. **Decide the medium per element, before building.** `spec plan --file <path>` (a passing `check` also prints its summary). It flags elements code alone cannot draw (oil painting, photographic content, realistic skin, fabric folds, naturalistic anatomy, real camera looks) and elements that suit code (flat shapes, silhouette, type, halftone, torn paper). A spec can pass every completeness check and still silently demand a painting. If the plan flags image or video generation, say so to the user before building and apply their rules for AI generation (they may ban it, or allow it only for some content). Build each element in its medium and composite. Never let a code-only habit flatten a painterly element into a placeholder shape.
+12. **Show the spec once.** Reply with the spec in a short form and the 1 or 2 real forks you chose a side on. The user can veto. Do not pitch or explain the method.
+13. **Build from the spec only.** Do not add elements it does not name. If you hit a missing detail while building, stop and add it to the spec by asking.
+14. **Verify against the checks, not a reference.** After each render, tick every line under `## checks`. Fix failures before showing the user. If you use `tastelikeme gap`, log each failed check as a gap.
+15. **Keep parts.** When a piece is liked, save its reusable parts (a hooded head, a torn edge, a halftone, a stacked-text block) as code or files next to the spec. The next spec for the same kind starts from them.
+16. **Turn dislikes into rules.** When the user rejects a piece and says why, add a line to that kind's `keep_out` in your next spec and tell them the rule you recorded.
 
 ## Rules
 

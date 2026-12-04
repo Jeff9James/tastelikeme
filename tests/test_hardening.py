@@ -307,3 +307,58 @@ class SpecInterview(unittest.TestCase):
         Path(path).write_text(text.replace('faded 1970s offset print, riso inks', 'nice modern look'))
         r = self.call('spec', 'check', '--file', path, ok=False)
         self.assertTrue(any('vague' in x['problem'] for x in r['problems']))
+
+
+class SpecPlan(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name) / 'store'
+
+    def call(self, *args, ok=True):
+        p = subprocess.run([sys.executable, '-m', 'tastelikeme.cli', '--home', str(self.home), '--json', '--non-interactive', *args], text=True, capture_output=True)
+        self.assertEqual(p.returncode == 0, ok, p.stdout + p.stderr)
+        return json.loads(p.stdout)
+
+    def _spec(self, title, look, subject, figure):
+        path = self.call('spec', 'new', '--kind', 'poster', '--title', title)['path']
+        filled = {'purpose': 'A4 print poster for a church event', 'look': look, 'palette': '#e8dcc0 paper 60%, #2b4a6f ink 30%, #c2452d accent 10%',
+                  'subject': subject, 'hierarchy': 'title 12% of height first, figures second', 'figure': figure,
+                  'paper': 'cream stock with visible fibre', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
+                  'keep_out': 'no gradients, no face on the central figure', 'checks': '- two figures visible\n- title top left\n- torn left edge'}
+        text = Path(path).read_text()
+        for k, v in filled.items():
+            text = text.replace(f'## {k}\n', f'## {k}\n{v}\n', 1)
+        Path(path).write_text(text)
+        return path
+
+    def test_check_ready_reports_medium_code_for_flat_spec(self):
+        path = self._spec('Flat poster', 'faded 1970s offset print, riso inks', 'two walkers on a road', 'left figure 40% of height, hooded, staff in right hand')
+        r = self.call('spec', 'check', '--file', path)
+        self.assertTrue(r['ready']); self.assertEqual(r['medium']['overall'], 'code'); self.assertEqual(r['medium']['flagged_slots'], [])
+        p = self.call('spec', 'plan', '--file', path)
+        self.assertEqual(p['overall'], 'code')
+
+    def test_plan_flags_painterly_elements_before_building(self):
+        path = self._spec('Emmaus-like', 'a baroque oil painting printed as a coarse halftone',
+                          'two men painted in oil, fabric folds heavy and draped, skin tones',
+                          'central figure a flat white silhouette, torn edge, 40% of height')
+        r = self.call('spec', 'check', '--file', path)
+        self.assertTrue(r['ready']); self.assertEqual(r['medium']['overall'], 'mixed')
+        self.assertIn('subject', r['medium']['flagged_slots'])
+        p = self.call('spec', 'plan', '--file', path)
+        self.assertEqual(p['overall'], 'mixed')
+        by_slot = {e['slot']: e['medium'] for e in p['elements']}
+        self.assertEqual(by_slot['subject'], 'image_model')
+        self.assertEqual(by_slot['figure'], 'code')
+        self.assertNotIn('keep_out', by_slot)  # prohibitions are not elements to draw
+
+    def test_plan_accepts_a_plain_brief_text(self):
+        p = self.call('spec', 'plan', '--text', 'a cinematic photograph of a real lion, shallow depth of field')
+        self.assertEqual(p['overall'], 'image_model')
+        p = self.call('spec', 'plan', '--text', 'flat geometric poster, monospace stacked text, halftone dots')
+        self.assertEqual(p['overall'], 'code')
+
+    def test_realistically_is_vague_in_check(self):
+        path = self._spec('Vague poster', 'faded 1970s offset print, riso inks', 'two walkers painted realistically', 'left figure 40% of height, hooded')
+        r = self.call('spec', 'check', '--file', path, ok=False)
+        self.assertTrue(any('realistically' in x['problem'] for x in r['problems']))

@@ -42,7 +42,7 @@ KINDS = {
     ],
 }
 VAGUE = {"nice", "good", "beautiful", "cool", "modern", "clean", "premium", "professional", "interesting", "aesthetic",
-         "vibrant", "stunning", "elegant", "high quality", "realistic", "better", "something", "etc", "stuff", "similar to", "kind of"}
+         "vibrant", "stunning", "elegant", "high quality", "realistic", "realistically", "better", "something", "etc", "stuff", "similar to", "kind of"}
 
 def slots(kind):
     if kind not in KINDS: raise ValueError(f"unknown kind {kind}; choose from {', '.join(KINDS)}")

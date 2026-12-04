@@ -3,7 +3,7 @@ missing; strict flags + --json for agents (or pass --non-interactive). The CLI n
 loops and never calls a model. The harness owns the loop; this owns state and verbs."""
 import argparse, datetime as dt, hashlib, json, re, sys, uuid
 from pathlib import Path
-from . import __version__, embed, prompts, sources, critic, spec as specmod
+from . import __version__, embed, prompts, sources, critic, spec as specmod, feasibility
 from .store import Store, home, now, sid, append, read
 
 def interactive(a):
@@ -529,6 +529,17 @@ def cmd_spec(a):
         path.write_text(specmod.template(a.kind, a.title), encoding="utf-8")
         out(a, {"path": str(path), "kind": a.kind}, f"created {path}. Fill every section with the user's answers, then run: tastelikeme spec check --file {path}")
         return
+    if a.action == "plan":
+        if a.file:
+            path = Path(a.file)
+            if not path.is_file(): die(f"no such spec file {path}", 1)
+            text = path.read_text(encoding="utf-8")
+        elif a.text:
+            text = a.text
+        else:
+            die("spec plan needs --file <spec> or --text \"<brief>\"")
+        res = feasibility.analyze(text)
+        out(a, res, feasibility.render(res)); return
     if not a.file: die(f"spec {a.action} needs --file")
     path = Path(a.file)
     if not path.is_file(): die(f"no such spec file {path}", 1)
@@ -539,7 +550,9 @@ def cmd_spec(a):
     if probs:
         out(a, {"ready": False, "kind": kind, "problems": probs},
             "NOT READY. Ask the user, then fix:\n" + "\n".join(f"- [{x['slot']}] {x['problem']}. {x['ask']}" for x in probs)); sys.exit(1)
-    out(a, {"ready": True, "kind": kind}, "spec is ready. Build from it, then tick every line under ## checks before delivering.")
+    med = feasibility.summary(text)
+    out(a, {"ready": True, "kind": kind, "medium": med},
+        f"spec is ready. Medium plan: {med['overall']}" + (f" (AI generation flagged for: {', '.join(med['flagged_slots'])}). {med['advice']}" if med['flagged_slots'] else "; code-only is practicable.") + " Build from it, then tick every line under ## checks before delivering.")
 
 def cmd_status(a):
     s = store(a); items = s.canon().values()
@@ -583,8 +596,8 @@ def build():
     q.add_argument("--piece"); q.add_argument("--text"); q.add_argument("--id"); q.add_argument("--how"); q.add_argument("--by")
     q = add("deliver", cmd_deliver, "gate: refuses while a known gap is open or no comparison was logged"); q.add_argument("--piece", required=True)
     q.add_argument("--with-open-gaps", action="store_true"); q.add_argument("--reason")
-    q = add("spec", cmd_spec, "spec interview for any piece: questions | new | check | show. Build only from a spec that passes check"); q.add_argument("action", choices=["questions", "new", "check", "show"])
-    q.add_argument("--kind", choices=list(specmod.KINDS), default="generic"); q.add_argument("--title"); q.add_argument("--file")
+    q = add("spec", cmd_spec, "spec interview for any piece: questions | new | check | show | plan. Build only from a spec that passes check; plan picks code vs AI generation per element before building"); q.add_argument("action", choices=["questions", "new", "check", "show", "plan"])
+    q.add_argument("--kind", choices=list(specmod.KINDS), default="generic"); q.add_argument("--title"); q.add_argument("--file"); q.add_argument("--text")
     add("status", cmd_status, "counts and config")
     return p
 

@@ -71,7 +71,7 @@ tastelikeme spec new --kind poster --title "Emmaus"   # writes <store>/specs/emm
 tastelikeme spec check --file .tastelikeme/specs/emmaus.md   # exits 1 and lists every gap
 ```
 
-`check` flags empty slots, `[?` open questions, vague words ("nice", "modern", "clean") and measurable slots (palette, composition, text, figure) with no number, size or hex. Build only from a spec that passes. The agent skill is [`skills/blank-spec/SKILL.md`](skills/blank-spec/SKILL.md): it tells the agent how to interview the user in small rounds, propose answers from the taste store, write yes/no checks, and keep dislikes as rules.
+`check` flags empty slots, `[?` open questions, vague words ("nice", "modern", "clean") and measurable slots (palette, composition, text, figure) with no number, size or hex. Build only from a spec that passes. A passing `check` also prints a medium plan, and `tastelikeme spec plan --file <spec>` (or `--text "<brief>"`) decides per element whether code alone can draw it or AI image/video generation is needed, before anything is built. It is signal matching (oil paint, realistic skin, fabric folds, photographs vs flat shapes, halftone, type), no model calls, so the agent confirms the call. The agent skill is [`skills/blank-spec/SKILL.md`](skills/blank-spec/SKILL.md): it tells the agent how to interview the user in small rounds, propose answers from the taste store, write yes/no checks, and keep dislikes as rules.
 
 Inspired by the [blank-page](https://github.com/StewdioAI/stewdio-skills/tree/main/skills/blank-page) skill from StewdioAI/stewdio-skills (by Blake Shao), which does this for motion graphics. blank-spec generalizes the idea beyond motion and code-to-video.
 
