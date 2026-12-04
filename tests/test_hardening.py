@@ -278,3 +278,32 @@ class DeliveryGate(Hardening):
         self.call('deliver', '--piece', 'c', ok=False)
         self.call('gap', 'none', '--piece', 'c', '--text', 'full-size compare, equal')
         self.assertTrue(self.call('deliver', '--piece', 'c')['deliverable'])
+
+
+class SpecInterview(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name) / 'store'
+
+    def call(self, *args, ok=True):
+        p = subprocess.run([sys.executable, '-m', 'tastelikeme.cli', '--home', str(self.home), '--json', '--non-interactive', *args], text=True, capture_output=True)
+        self.assertEqual(p.returncode == 0, ok, p.stdout + p.stderr)
+        return json.loads(p.stdout)
+
+    def test_new_empty_spec_is_not_ready_then_filled_is_ready(self):
+        self.assertIn('figure', [q['slot'] for q in self.call('spec', 'questions', '--kind', 'poster')['questions']])
+        path = self.call('spec', 'new', '--kind', 'poster', '--title', 'Test poster')['path']
+        r = self.call('spec', 'check', '--file', path, ok=False)
+        self.assertFalse(r['ready']); self.assertTrue(all(x['problem'] == 'empty' for x in r['problems']))
+        filled = {'purpose': 'A4 print poster for a church event', 'look': 'faded 1970s offset print, riso inks', 'palette': '#e8dcc0 paper 60%, #2b4a6f ink 30%, #c2452d accent 10%',
+                  'subject': 'two walkers on a road', 'hierarchy': 'title 12% of height first, figures second', 'figure': 'left figure 40% of height, hooded, staff in right hand',
+                  'paper': 'cream stock with visible fibre', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
+                  'keep_out': 'no gradients', 'checks': '- two figures visible\n- title top left\n- torn left edge'}
+        text = Path(path).read_text()
+        for k, v in filled.items():
+            text = text.replace(f'## {k}\n', f'## {k}\n{v}\n', 1)
+        Path(path).write_text(text)
+        self.assertTrue(self.call('spec', 'check', '--file', path)['ready'])
+        Path(path).write_text(text.replace('faded 1970s offset print, riso inks', 'nice modern look'))
+        r = self.call('spec', 'check', '--file', path, ok=False)
+        self.assertTrue(any('vague' in x['problem'] for x in r['problems']))

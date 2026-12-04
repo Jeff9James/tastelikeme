@@ -61,6 +61,20 @@ Each pin becomes an image item: a `736x` i.pinimg.com URL rebuilt from the expor
 6. **Re-distill** is verdict-triggered: after every ~20 new verdict events (a changed vote counts again; feedback amendments do not count) (`config --set distill_every=N`), `brief` and `verdict` report `distill_due`. `distill` prints a prompt for your agent, which saves the result with `rubric set`. The rubric plus marked exemplars is input for your own agent judge, not an implemented or calibrated scoring engine. Scoped rubrics do not clear the global distill reminder.
 7. **Cadence** is a config value (`init --cadence 3d`, `config --set cadence=weekly`, `off` to stop). `due` reports whether a generation is due, for a human or an agent driver alike.
 
+## Spec interview (blank-spec)
+
+`tastelikeme spec` turns a rough idea into a detailed, checkable spec before anything is built. It is for any kind of piece (`--kind poster|image|video|ui|writing|generic`), and it is the missing step for "make this from a text description alone".
+
+```bash
+tastelikeme spec questions --kind poster         # the slots to fill
+tastelikeme spec new --kind poster --title "Emmaus"   # writes <store>/specs/emmaus.md
+tastelikeme spec check --file .tastelikeme/specs/emmaus.md   # exits 1 and lists every gap
+```
+
+`check` flags empty slots, `[?` open questions, vague words ("nice", "modern", "clean") and measurable slots (palette, composition, text, figure) with no number, size or hex. Build only from a spec that passes. The agent skill is [`skills/blank-spec/SKILL.md`](skills/blank-spec/SKILL.md): it tells the agent how to interview the user in small rounds, propose answers from the taste store, write yes/no checks, and keep dislikes as rules.
+
+Inspired by the [blank-page](https://github.com/StewdioAI/stewdio-skills/tree/main/skills/blank-page) skill from StewdioAI/stewdio-skills (by Blake Shao), which does this for motion graphics. blank-spec generalizes the idea beyond motion and code-to-video.
+
 ## Agent skill
 
 A ready-made skill for your coding agent lives at [`skills/tastelikeme/SKILL.md`](skills/tastelikeme/SKILL.md). It is also published in [Unselfisheologism/skills](https://github.com/Unselfisheologism/skills/tree/main/tastelikeme).

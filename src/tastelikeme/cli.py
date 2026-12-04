@@ -3,7 +3,7 @@ missing; strict flags + --json for agents (or pass --non-interactive). The CLI n
 loops and never calls a model. The harness owns the loop; this owns state and verbs."""
 import argparse, datetime as dt, hashlib, json, re, sys, uuid
 from pathlib import Path
-from . import __version__, embed, prompts, sources, critic
+from . import __version__, embed, prompts, sources, critic, spec as specmod
 from .store import Store, home, now, sid, append, read
 
 def interactive(a):
@@ -514,6 +514,33 @@ def cmd_deliver(a):
     append(s.gens_p, {"op": "deliverable", "id": a.piece, "open_gaps": [g["text"] for g in openg], "reason": a.reason})
     out(a, {"deliverable": True, "open_gaps": [g["text"] for g in openg]}, f"{a.piece} is deliverable" + (" WITH disclosed open gaps: " + "; ".join(g["text"] for g in openg) if openg else ""))
 
+def cmd_spec(a):
+    """Spec interview: turn a rough idea into a detailed, checkable spec before building. Files under <store>/specs/."""
+    s = store(a, need=False); d = s.root / "specs"
+    if a.action == "questions":
+        qs = [{"slot": k, "ask": q, "needs_number": m} for k, q, m in specmod.slots(a.kind)]
+        out(a, {"kind": a.kind, "questions": qs}, "\n".join(f"{i}. [{x['slot']}] {x['ask']}" for i, x in enumerate(qs, 1)))
+        return
+    if a.action == "new":
+        if not a.title: die("spec new needs --title")
+        slug = re.sub(r"[^a-z0-9]+", "-", a.title.lower()).strip("-") or "spec"
+        d.mkdir(parents=True, exist_ok=True); path = d / f"{slug}.md"
+        if path.exists(): die(f"{path} exists; edit it, or pick another title", 1)
+        path.write_text(specmod.template(a.kind, a.title), encoding="utf-8")
+        out(a, {"path": str(path), "kind": a.kind}, f"created {path}. Fill every section with the user's answers, then run: tastelikeme spec check --file {path}")
+        return
+    if not a.file: die(f"spec {a.action} needs --file")
+    path = Path(a.file)
+    if not path.is_file(): die(f"no such spec file {path}", 1)
+    text = path.read_text(encoding="utf-8")
+    if a.action == "show":
+        out(a, {"path": str(path), "text": text}, text); return
+    kind, probs = specmod.check(text)
+    if probs:
+        out(a, {"ready": False, "kind": kind, "problems": probs},
+            "NOT READY. Ask the user, then fix:\n" + "\n".join(f"- [{x['slot']}] {x['problem']}. {x['ask']}" for x in probs)); sys.exit(1)
+    out(a, {"ready": True, "kind": kind}, "spec is ready. Build from it, then tick every line under ## checks before delivering.")
+
 def cmd_status(a):
     s = store(a); items = s.canon().values()
     d = {"root": str(s.root), "canon": len(items), "undescribed": sum(1 for i in items if not i.get("description")),
@@ -556,6 +583,8 @@ def build():
     q.add_argument("--piece"); q.add_argument("--text"); q.add_argument("--id"); q.add_argument("--how"); q.add_argument("--by")
     q = add("deliver", cmd_deliver, "gate: refuses while a known gap is open or no comparison was logged"); q.add_argument("--piece", required=True)
     q.add_argument("--with-open-gaps", action="store_true"); q.add_argument("--reason")
+    q = add("spec", cmd_spec, "spec interview for any piece: questions | new | check | show. Build only from a spec that passes check"); q.add_argument("action", choices=["questions", "new", "check", "show"])
+    q.add_argument("--kind", choices=list(specmod.KINDS), default="generic"); q.add_argument("--title"); q.add_argument("--file")
     add("status", cmd_status, "counts and config")
     return p
 
