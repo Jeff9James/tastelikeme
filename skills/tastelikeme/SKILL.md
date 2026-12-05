@@ -72,3 +72,14 @@ Source: the tastelabs.com research (their paper arXiv 2612.04369, DesignPref, th
 2. **Calibrate the critic.** Run the critic on pieces the user liked and on pieces they disliked, then `tastelikeme critic calibrate`. It must pass (8/10 or more) every liked piece and fail every disliked one. It exits 1 and lists mismatches otherwise. Until it says `calibrated`, treat the critic's pass as a hint, not a gate.
 3. **Log the steps of approved work.** For each piece, `tastelikeme step add --piece P --text "<what was done and why>"` as you go (brief, reference study, mockup, layout, fixes). Steps of liked pieces appear under the liked exemplars in `brief`. The process is the training signal, not only the final image.
 4. **Slop check for sites.** `tastelikeme slop --file page.html` (or `--url`) reports DOM depth, repeated class sets, repeated icons and text volume. In the paper real sites average depth 10.65 against 5.65 for LLM pages, and models reuse the same icon sets and write about 5.9x less content. Treat flags as a reason to look closer and vary the structure, not as a verdict.
+
+## Learnings from the TRACE(R) poster remake (added 2026-12-05, LIKE 5)
+A near-exact code-drawn remake of a flat graphic poster earned "huge huge like". What worked:
+
+1. **Close known gaps before the user sees it.** The first draft was held back with a listed gap set (fonts, wordmark letters, butterfly detail, orbit shape, sparkles). The fixed version got the 5. Log gaps with `gap add`, close with `gap close --by`, then `critic record` and `deliver`.
+2. **Overlay-diff nudging.** Render, diff against the reference, nudge shapes by eye, repeat. Mismatch fell from 22% to 8.6% in the hardest region. Compare and nudge, never extract outlines or use the reference as a stencil.
+3. **Find the real fonts.** Test free candidates against the reference text bounding boxes. Space Mono matched mono body copy within 1-2 px, Barlow Condensed Bold matched the condensed labels.
+4. **Fit, do not guess, curves.** Fit ellipse parameters (centre, axes, tilt) to a reference curve. A guessed "egg shape" was wrong, plain ellipses matched. Disclose that the parameters were measured.
+5. **Random edge jitter makes speckle.** For a jagged pixel look use a coarse pixel grid snap on hand-placed polygons instead.
+6. **Critic scores are 0-3 composition, 0-3 palette_material, 0-2 type, 0-1 object, 0-1 story.** Say when the score is a self-score and not a fresh judge.
+7. Disclose measured items (grid positions, wordmark extents, curve fits) alongside what is pure code.
