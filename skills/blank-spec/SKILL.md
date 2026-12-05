@@ -25,8 +25,12 @@ Words lose shape. A brief like "a poster of the road to Emmaus, nice and painter
 6. **Ask for the rest, in small rounds.** At most 4 questions per round. Lead each with a proposed answer from the taste store or your best option, so they can say "yes" or correct it. Ask the slots that decide the result first: look, subject, composition, then text. Never ask something the user already answered or the store already shows.
 7. **Pin every slot to something checkable.**
    - Look: name one aesthetic and point at a real thing. Never blend two.
+   - Camera: the viewpoint by name (front elevation, 3/4 view, top-down, eye level), the horizon height as a percent of the image height, and which way the main planes recede. A flat front elevation and a 3/4 view of the same building are different pictures. Never leave it to a default.
+   - Outlines: one of three, per element: none (colour masses only), hairline ink on named details only (give the weight as a percent of width), or a heavy outline on every shape. Say which elements get lines.
+   - Rendering: vector-flat (hard edges, no grain) or textured (grain, stipple, misregistration, paper). Pick one per layer and give the grain size. Never blend the two without saying where.
    - Size and place: percent of width or height, or a named grid cell.
    - Color: hex or a plain color name, plus which one dominates.
+   - Palette share: the percent of the picture each colour covers, in descending order, and where each sits ("sky 12% top-left"). Same hexes in different proportions read as a different piece.
    - Edges and texture: crisp, torn, grainy, waxy, soft, per element.
    - Figures: pose, outline shape, proportions, hands, feet. Say how the outline should wobble.
    - Text: the exact words, size, position, and where it must not go.
@@ -40,6 +44,10 @@ Words lose shape. A brief like "a poster of the road to Emmaus, nice and painter
 14. **Verify against the checks, not a reference.** After each render, tick every line under `## checks`. Fix failures before showing the user. If you use `tastelikeme gap`, log each failed check as a gap.
 15. **Keep parts.** When a piece is liked, save its reusable parts (a hooded head, a torn edge, a halftone, a stacked-text block) as code or files next to the spec. The next spec for the same kind starts from them.
 16. **Turn dislikes into rules.** When the user rejects a piece and says why, add a line to that kind's `keep_out` in your next spec and tell them the rule you recorded.
+
+## When the user hands you a reference image
+
+A reference fills slots, it does not replace them. Before drawing, read it for the four slots that get silently defaulted most: camera, outlines, rendering (vector vs textured) and palette share. Write each into the spec in plain words and numbers, then check your first render against those four lines first. A piece that matches the content but not these four will read as "so off".
 
 ## Rules
 

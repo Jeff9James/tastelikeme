@@ -14,17 +14,22 @@ CORE = [
     ("keep_out", "What must NOT appear? Past dislikes go here.", False),
     ("checks", "3 to 7 yes/no checks a stranger could tick on the finished piece.", False),
 ]
+NEWSLOTS = [
+    ("outline", "Outlines: none (colour masses only), hairline ink on named details only, or a heavy outline on every shape. Name which elements get lines and give the line weight as a percent of width.", False),
+    ("rendering", "Vector-flat (hard edges, no grain) or textured (grain, stipple, misregistration, paper)? Say which, per layer, and the grain size.", False),
+    ("palette_share", "Percent of the picture each colour covers, in descending order, and where each sits (for example: sky 12% top-left).", True),
+]
 KINDS = {
     "generic": [],
     "poster": [
         ("hierarchy", "What is read first, second, third? Name the element and its size.", True),
         ("figure", "Any figure or character: pose, outline shape, proportions, clothing, hands, feet.", True),
         ("paper", "Surface: paper stock, grain, fold lines, ink bleed, print offset.", False),
-    ],
+    ] + NEWSLOTS,
     "image": [
-        ("camera", "Viewpoint, lens feel, distance, crop, light direction and quality.", False),
-        ("figure", "Any figure or character: pose, outline shape, proportions, clothing, hands, feet.", True),
-    ],
+        ("camera", "Viewpoint (front elevation, 3/4 view, top-down, eye level), horizon height as a percent of image height, which way the main planes recede, lens feel, crop, light direction.", True),
+        ("figure", "Any figure or character: pose, outline shape, proportions, clothing, hands, feet. Write 'none, 0 people' if there is none.", True),
+    ] + NEWSLOTS,
     "video": [
         ("beats", "Numbered beats with seconds. What turns into what? Name the turn.", True),
         ("motion", "Per beat: mechanism of the move, easing, speed. Describe the mechanism, not an adjective.", False),

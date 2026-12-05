@@ -297,7 +297,7 @@ class SpecInterview(unittest.TestCase):
         self.assertFalse(r['ready']); self.assertTrue(all(x['problem'] == 'empty' for x in r['problems']))
         filled = {'purpose': 'A4 print poster for a church event', 'look': 'faded 1970s offset print, riso inks', 'palette': '#e8dcc0 paper 60%, #2b4a6f ink 30%, #c2452d accent 10%',
                   'subject': 'two walkers on a road', 'hierarchy': 'title 12% of height first, figures second', 'figure': 'left figure 40% of height, hooded, staff in right hand',
-                  'paper': 'cream stock with visible fibre', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
+                  'paper': 'cream stock with visible fibre', 'outline': 'none, colour masses only; hairline ink on the staff, 0.3% of width', 'rendering': 'textured: stipple grain 2px, offset misregistration', 'palette_share': 'paper 60% everywhere, ink 30% figures, accent 10% sash', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
                   'keep_out': 'no gradients', 'checks': '- two figures visible\n- title top left\n- torn left edge'}
         text = Path(path).read_text()
         for k, v in filled.items():
@@ -323,7 +323,7 @@ class SpecPlan(unittest.TestCase):
         path = self.call('spec', 'new', '--kind', 'poster', '--title', title)['path']
         filled = {'purpose': 'A4 print poster for a church event', 'look': look, 'palette': '#e8dcc0 paper 60%, #2b4a6f ink 30%, #c2452d accent 10%',
                   'subject': subject, 'hierarchy': 'title 12% of height first, figures second', 'figure': figure,
-                  'paper': 'cream stock with visible fibre', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
+                  'paper': 'cream stock with visible fibre', 'outline': 'none, colour masses only; hairline ink on the staff, 0.3% of width', 'rendering': 'textured: stipple grain 2px, offset misregistration', 'palette_share': 'paper 60% everywhere, ink 30% figures, accent 10% sash', 'composition': 'figures centred, 45% of width', 'text': 'title in 90px bold serif, top left', 'edges': 'torn left edge, grainy ink',
                   'keep_out': 'no gradients, no face on the central figure', 'checks': '- two figures visible\n- title top left\n- torn left edge'}
         text = Path(path).read_text()
         for k, v in filled.items():
