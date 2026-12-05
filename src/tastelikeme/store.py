@@ -45,6 +45,7 @@ class Store:
         self.clusters_p = self.root / "clusters.json"
         self.rubric_p = self.root / "rubric.jsonl"
         self.critic_p = self.root / "critics.jsonl"
+        self.steps_p = self.root / "steps.jsonl"
         self.config_p = self.root / "config.json"
         self.assets = self.root / "assets"
 
@@ -79,7 +80,7 @@ class Store:
             if r.get("op") == "verdict":
                 v[r["piece"]] = dict(r)
             elif r.get("op") == "amend" and r["piece"] in v:
-                v[r["piece"]].update({k: r[k] for k in ("feedback", "aspect") if r.get(k)})
+                v[r["piece"]].update({k: r[k] for k in ("feedback", "aspect", "strength", "quote") if r.get(k)})
         return list(v.values())
 
     def generations(self):

@@ -75,6 +75,19 @@ tastelikeme spec check --file .tastelikeme/specs/emmaus.md   # exits 1 and lists
 
 Inspired by the [blank-page](https://github.com/StewdioAI/stewdio-skills/tree/main/skills/blank-page) skill from StewdioAI/stewdio-skills (by Blake Shao), which does this for motion graphics. blank-spec generalizes the idea beyond motion and code-to-video.
 
+## Verdict strength, critic calibration, steps, slop check (v0.6.0)
+
+Four habits taken from the Taste Labs research (arXiv 2612.04369, DesignPref):
+
+```bash
+tastelikeme verdict --piece P --up --strength 5 --quote "Huge like"   # 1 mild .. 5 huge/horrible; date is stamped
+tastelikeme step add --piece P --text "mocked the layout, then fixed the type"   # steps of the work, not only the image
+tastelikeme critic calibrate     # critic must pass liked pieces (>=8/10) and fail disliked ones; exit 1 on mismatch
+tastelikeme slop --file page.html   # DOM depth, repeated class sets, repeated icons, text volume
+```
+
+`brief` ranks liked and disliked exemplars by strength first and shows their date and steps. `slop` is a cheap signal, not a verdict: the paper reports real sites at mean DOM depth 10.65 against 5.65 for LLM pages.
+
 ## Agent skill
 
 A ready-made skill for your coding agent lives at [`skills/tastelikeme/SKILL.md`](skills/tastelikeme/SKILL.md). It is also published in [Unselfisheologism/skills](https://github.com/Unselfisheologism/skills/tree/main/tastelikeme).

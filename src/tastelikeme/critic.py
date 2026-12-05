@@ -83,3 +83,20 @@ def recurring_gaps(s, n=8):
     for r in records(s):
         for g in r["gaps"]: c.setdefault(_norm(g), [g, 0])[1] += 1
     return [(g, k) for g, k in sorted(c.values(), key=lambda x: -x[1]) if k >= 2][:n]
+
+def calibrate(s, min_cover=3):
+    """Is the critic trustworthy? It must pass (>= PASS_AT) pieces the user liked and fail pieces the user disliked.
+    Uses the latest critic round per piece joined to the user's verdict. Same test Taste Labs run on their graders
+    (about 100% on golden work, below 100% on model work)."""
+    vs = {v["piece"]: v for v in s.verdicts()}; last = {}
+    for r in records(s): last[r["piece"]] = r
+    rows = [(vs[p], last[p]) for p in last if p in vs]
+    mism = [{"piece": v["piece"], "verdict": v["verdict"], "total": r["total"]} for v, r in rows
+            if (v["verdict"] == "up") != (r["total"] >= PASS_AT)]
+    ups = sum(v["verdict"] == "up" for v, _ in rows); downs = len(rows) - ups
+    agree = len(rows) - len(mism)
+    if not ups or not downs or len(rows) < min_cover:
+        st, why = "uncalibrated", f"need critic scores on liked AND disliked pieces (have {ups} liked, {downs} disliked, min {min_cover} total): run the critic on both and record"
+    elif mism: st, why = "miscalibrated", "the critic disagrees with the user: fix the judge brief or rubric, rerun, do not trust its pass gate yet"
+    else: st, why = "calibrated", "passes every liked piece and fails every disliked one"
+    return {"status": st, "why": why, "covered": len(rows), "liked": ups, "disliked": downs, "agree": agree, "mismatches": mism}

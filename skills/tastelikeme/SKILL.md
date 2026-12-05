@@ -64,3 +64,11 @@ When the user asks you to remake a video and provides a link:
 4. Keep scene order and match the source duration, frame rate and aspect ratio. Encode the rendered frames with ffmpeg using libx264.
 5. Match the source's visual treatment as well as its scene sequence. Flat silhouettes are a poor substitute when the reference uses soft, glowing figures. Add glow and atmospheric detail where the source has them; do not treat a scene match as sufficient.
 6. State simplifications plainly. If a panel stands in for real footage, say plainly that it is drawn, not photographed. Disclose meaningful cuts, omitted audio, or other differences from the source.
+
+## Learnings from Taste Labs (added 2026-12-05, v0.6.0)
+Source: the tastelabs.com research (their paper arXiv 2612.04369, DesignPref, the Amplify posts). Four habits:
+
+1. **Verdict strength and date.** Log every verdict with `--strength 1-5` (1 mild, 3 clear, 5 huge like or horrible) taken from the user's own words, plus `--quote` with those words. The date is stamped automatically. A "Love it, huge like" outranks a "fine". `brief` and `distill` list stronger verdicts first and show strength and date. Never invent a strength the user's words do not support. Why: DesignPref found designers disagree a lot, and one person's own graded verdicts beat a pooled model on 20x more data.
+2. **Calibrate the critic.** Run the critic on pieces the user liked and on pieces they disliked, then `tastelikeme critic calibrate`. It must pass (8/10 or more) every liked piece and fail every disliked one. It exits 1 and lists mismatches otherwise. Until it says `calibrated`, treat the critic's pass as a hint, not a gate.
+3. **Log the steps of approved work.** For each piece, `tastelikeme step add --piece P --text "<what was done and why>"` as you go (brief, reference study, mockup, layout, fixes). Steps of liked pieces appear under the liked exemplars in `brief`. The process is the training signal, not only the final image.
+4. **Slop check for sites.** `tastelikeme slop --file page.html` (or `--url`) reports DOM depth, repeated class sets, repeated icons and text volume. In the paper real sites average depth 10.65 against 5.65 for LLM pages, and models reuse the same icon sets and write about 5.9x less content. Treat flags as a reason to look closer and vary the structure, not as a verdict.

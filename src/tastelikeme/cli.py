@@ -3,7 +3,7 @@ missing; strict flags + --json for agents (or pass --non-interactive). The CLI n
 loops and never calls a model. The harness owns the loop; this owns state and verbs."""
 import argparse, datetime as dt, hashlib, json, re, sys, uuid
 from pathlib import Path
-from . import __version__, embed, prompts, sources, critic, spec as specmod, feasibility
+from . import __version__, embed, prompts, sources, critic, spec as specmod, feasibility, slop as slopmod
 from .store import Store, home, now, sid, append, read
 
 def interactive(a):
@@ -243,9 +243,9 @@ def exemplars(s, cl, cluster, rvec, n):
         if cluster and gc and gc[0]["key"] != cluster["key"]: continue
         ex = {"piece": g["id"], "purpose": g.get("purpose"), "request": g.get("request"),
               "content": (g.get("text") or g.get("file"))[:600] if (g.get("text") or g.get("file")) else None,
-              "feedback": v.get("feedback"), "aspect": v.get("aspect"), "sim": embed.cos(gv, rvec) if rvec else 0}
+              "feedback": v.get("feedback"), "aspect": v.get("aspect"), "strength": v.get("strength"), "date": (v.get("ts") or "")[:10], "steps": [x["text"] for x in read(s.steps_p) if x.get("piece") == g["id"]], "sim": embed.cos(gv, rvec) if rvec else 0}
         (liked if v["verdict"] == "up" else disliked).append(ex)
-    key = lambda e: -e["sim"]
+    key = lambda e: (-(e.get("strength") or 3), -e["sim"])  # stronger verdicts first, then nearest
     return near, sorted(liked, key=key)[:n], sorted(disliked, key=key)[:n]
 
 def attach_images(s, b, fetch=True):
@@ -372,23 +372,29 @@ def cmd_verdict(a):
     vd = "up" if a.up else "down" if a.down else None
     existing = {v["piece"]: v for v in s.verdicts()}
     if vd is None and piece in existing and (a.feedback or a.aspect):
-        append(s.verdicts_p, {"op": "amend", "piece": piece, "feedback": a.feedback, "aspect": a.aspect})
+        append(s.verdicts_p, {"op": "amend", "piece": piece, "feedback": a.feedback, "aspect": a.aspect, "strength": a.strength})
         out(a, {"piece": piece, "amended": True}, "feedback saved"); return
     if vd is None:
         if interactive(a): vd = "up" if ask(a, None, "verdict (up/down)").lower().startswith("u") else "down"
         else: die("pass --up or --down")
     fb, asp = a.feedback, a.aspect
     followup = None
+    if a.strength is None and not interactive(a):
+        res_hint = "no --strength given: record how strong it was (1 mild, 3 clear, 5 huge like or horrible) from the user's own words"
+        print("note: " + res_hint, file=sys.stderr)
     if vd == "down" and not (fb or asp):
         if interactive(a):
             asp = input(prompts.FOLLOWUP + " ").strip() or None
             fb = asp
         else:
             followup = prompts.FOLLOWUP
-    append(s.verdicts_p, {"op": "verdict", "piece": piece, "verdict": vd, "feedback": fb, "aspect": asp})
+    rec = {"op": "verdict", "piece": piece, "verdict": vd, "feedback": fb, "aspect": asp}
+    if a.strength: rec["strength"] = a.strength  # 1 mild .. 5 huge/love; the verdict's own ts is its date
+    if a.quote: rec["quote"] = a.quote
+    append(s.verdicts_p, rec)
     total, seen = verdict_progress(s)
     due = total - seen >= s.config().get("distill_every", 20)
-    res = {"piece": piece, "verdict": vd, "needs_followup": followup, "verdicts_total": total, "distill_due": due}
+    res = {"piece": piece, "verdict": vd, "strength": a.strength, "needs_followup": followup, "verdicts_total": total, "distill_due": due}
     if followup:
         res["how"] = f"Ask the user, then run: tastelikeme verdict --piece {piece} --feedback \"<answer>\" [--aspect palette|layout|pacing|subject|tone]"
     out(a, res, f"verdict {vd} logged for {piece}" + (f"\nASK THE USER: {followup}\nthen: tastelikeme verdict --piece {piece} --feedback \"...\"" if followup else "") + ("\nrubric re-distill is due: tastelikeme distill" if due else ""))
@@ -411,7 +417,7 @@ def cmd_distill(a):
     lines = []
     for v in new:
         g = gens.get(v["piece"], {})
-        lines.append(f"- {v['verdict'].upper()} [{v['piece']}] request={g.get('request')!r} content={(g.get('text') or g.get('file') or '')[:300]!r} feedback({v.get('aspect') or 'general'})={v.get('feedback') or 'none'}")
+        lines.append(f"- {v['verdict'].upper()} [{v['piece']}] request={g.get('request')!r} content={(g.get('text') or g.get('file') or '')[:300]!r} feedback({v.get('aspect') or 'general'})={v.get('feedback') or 'none'} strength={v.get('strength') or 'unrated'} date={(v.get('ts') or '')[:10]}" + ("".join(f"\n    step: {x['text']}" for x in read(s.steps_p) if x.get("piece") == v["piece"]) if v["verdict"] == "up" else ""))
     rub = cur[-1]["text"] if cur else "(none yet)"
     rg = critic.recurring_gaps(s)
     if rg: lines.append("- CRITIC recurring gaps (named in 2+ rounds, make them rules): " + "; ".join(f"{g} x{k}" for g, k in rg))
@@ -452,6 +458,11 @@ def cmd_critic(a):
         rnd = a.round or len(critic.records(s, slot=slot)) + 1
         r = critic.record(s, a.piece, slot, rnd, sc, a.gap or [], a.rethought)
         out(a, r, f"round {rnd} total {r['total']}/10 -> {r['state'].upper()}: {r['why']}")
+    elif a.action == "calibrate":
+        r = critic.calibrate(s)
+        out(a, r, f"critic calibration: {r['agree']}/{r['covered']} agree ({r['status'].upper()}). " + r["why"]
+            + "".join(f"\n  MISMATCH {m['piece']}: user said {m['verdict']}, critic gave {m['total']}/10" for m in r["mismatches"]))
+        if r["status"] != "calibrated": sys.exit(1)
     else:
         rs = critic.records(s, slot=a.slot, piece=a.piece)
         out(a, {"rounds": rs, "recurring_gaps": critic.recurring_gaps(s)},
@@ -464,6 +475,29 @@ def _gaps(s):
         if r.get("op") == "gap": g[r["id"]] = {**r, "open": True}
         elif r.get("op") == "close" and r.get("id") in g: g[r["id"]].update(open=False, how=r.get("how"), by=r.get("by"))
     return g
+
+def cmd_step(a):
+    """Log the steps behind a piece (brief, mockup, layout, fixes), so an approved piece teaches the process, not only the end image."""
+    s = store(a)
+    if a.action == "add":
+        if not (a.piece and a.text): die("step add needs --piece and --text")
+        if a.piece not in s.generations(): die(f"unknown piece {a.piece}; log it first", 1)
+        n = len([x for x in read(s.steps_p) if x.get("piece") == a.piece]) + 1
+        r = append(s.steps_p, {"op": "step", "piece": a.piece, "n": n, "text": a.text, "file": a.file})
+        out(a, r, f"step {n} logged for {a.piece}")
+    else:
+        rs = [x for x in read(s.steps_p) if not a.piece or x.get("piece") == a.piece]
+        out(a, {"steps": rs}, "\n".join(f"{r['piece']} #{r['n']}: {r['text']}" for r in rs) or "(no steps yet)")
+
+def cmd_slop(a):
+    """Cheap slop check of a built page: DOM depth and repeated patterns. A signal, not a verdict."""
+    if a.file: html = Path(a.file).read_text(encoding="utf-8", errors="replace")
+    elif a.url:
+        import urllib.request
+        html = urllib.request.urlopen(urllib.request.Request(a.url, headers={"User-Agent": "tastelikeme"}), timeout=20).read().decode("utf-8", "replace")
+    else: die("slop needs --file or --url")
+    r = slopmod.analyze(html)
+    out(a, r, f"elements {r['elements']}, depth max {r['max_depth']} mean {r['mean_depth']}, class sets {r['distinct_class_sets']}\n" + "\n".join("- " + f for f in r["flags"]) + f"\n{r['verdict']}")
 
 def cmd_gap(a):
     """Shortfall ledger. Any difference you notice between the piece and the reference is a gap, and open gaps block `deliver`."""
@@ -587,9 +621,12 @@ def build():
     q = add("log", cmd_log, "record a generated piece"); q.add_argument("--request"); q.add_argument("--purpose"); payload = q.add_mutually_exclusive_group(); payload.add_argument("--text"); payload.add_argument("--file"); q.add_argument("--id")
     q = add("verdict", cmd_verdict, "thumbs up/down (+ targeted feedback)"); q.add_argument("--piece"); vote = q.add_mutually_exclusive_group(); vote.add_argument("--up", action="store_true")
     vote.add_argument("--down", action="store_true"); q.add_argument("--feedback"); q.add_argument("--aspect")
+    q.add_argument("--strength", type=int, choices=range(1, 6), help="how strong the verdict is, 1 mild to 5 huge like / horrible, from the user's own words"); q.add_argument("--quote", help="the user's exact words")
+    q = add("step", cmd_step, "log the steps behind a piece (brief, mockup, layout, fixes): add | list"); q.add_argument("action", choices=["add", "list"]); q.add_argument("--piece"); q.add_argument("--text"); q.add_argument("--file")
+    q = add("slop", cmd_slop, "cheap slop check of a built page: DOM depth, repeated class sets, repeated icons"); q.add_argument("--file"); q.add_argument("--url")
     q = add("distill", cmd_distill, "emit the rubric-distillation prompt"); q.add_argument("--all", action="store_true"); q.add_argument("--cluster")
     q = add("rubric", cmd_rubric, "show or set the rubric"); q.add_argument("action", choices=["show", "set"]); q.add_argument("--text"); q.add_argument("--cluster")
-    q = add("critic", cmd_critic, "independent critic loop vs a bar image: prompt | record | show"); q.add_argument("action", choices=["prompt", "record", "show"])
+    q = add("critic", cmd_critic, "independent critic loop vs a bar image: prompt | record | show | calibrate (critic must pass what the user liked and fail what they disliked)"); q.add_argument("action", choices=["prompt", "record", "show", "calibrate"])
     q.add_argument("--piece"); q.add_argument("--target", help="canon id or image path of the bar image (never an AI-generated target)"); q.add_argument("--slot", help="brief family, e.g. Z, so rounds and prior verdicts chain")
     q.add_argument("--scores", help='JSON, keys: composition, palette_material, type, object, story'); q.add_argument("--gap", action="append"); q.add_argument("--round", type=positive_int); q.add_argument("--rethought", action="store_true")
     q = add("gap", cmd_gap, "ledger of known shortfalls vs the reference: add | close | list. Open gaps block deliver"); q.add_argument("action", choices=["add", "close", "list", "none"])
