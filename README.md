@@ -80,7 +80,7 @@ Inspired by the [blank-page](https://github.com/StewdioAI/stewdio-skills/tree/ma
 Four habits taken from the Taste Labs research (arXiv 2612.04369, DesignPref):
 
 ```bash
-tastelikeme verdict --piece P --up --strength 5 --quote "Huge like"   # 1 mild .. 5 huge/horrible; date is stamped
+tastelikeme verdict --piece P --up --strength 5   # 1 mild .. 5 huge/horrible; date is stamped
 tastelikeme step add --piece P --text "mocked the layout, then fixed the type"   # steps of the work, not only the image
 tastelikeme critic calibrate     # critic must pass liked pieces (>=8/10) and fail disliked ones; exit 1 on mismatch
 tastelikeme slop --file page.html   # DOM depth, repeated class sets, repeated icons, text volume
