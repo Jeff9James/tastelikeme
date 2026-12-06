@@ -68,41 +68,36 @@ When the user asks you to remake a video and provides a link:
 ## Learnings from Taste Labs (added 2026-12-05, v0.6.0)
 Source: the tastelabs.com research (their paper arXiv 2612.04369, DesignPref, the Amplify posts). Four habits:
 
-1. **Verdict strength and date.** Log every verdict with `--strength 1-5` (1 mild, 3 clear, 5 huge like or horrible) taken from the user's own words, plus `--quote` with those words. The date is stamped automatically. A "Love it, huge like" outranks a "fine". `brief` and `distill` list stronger verdicts first and show strength and date. Never invent a strength the user's words do not support. Why: DesignPref found designers disagree a lot, and one person's own graded verdicts beat a pooled model on 20x more data.
+1. **Verdict strength and date.** Log every verdict with `--strength 1-5` (1 mild, 3 clear, 5 huge like or horrible) taken from the user's own words, plus `--quote` with those words. The date is stamped automatically. A strong like outranks a mild "fine". `brief` and `distill` list stronger verdicts first and show strength and date. Never invent a strength the user's words do not support. Why: DesignPref found designers disagree a lot, and one person's own graded verdicts beat a pooled model on 20x more data.
 2. **Calibrate the critic.** Run the critic on pieces the user liked and on pieces they disliked, then `tastelikeme critic calibrate`. It must pass (8/10 or more) every liked piece and fail every disliked one. It exits 1 and lists mismatches otherwise. Until it says `calibrated`, treat the critic's pass as a hint, not a gate.
 3. **Log the steps of approved work.** For each piece, `tastelikeme step add --piece P --text "<what was done and why>"` as you go (brief, reference study, mockup, layout, fixes). Steps of liked pieces appear under the liked exemplars in `brief`. The process is the training signal, not only the final image.
 4. **Slop check for sites.** `tastelikeme slop --file page.html` (or `--url`) reports DOM depth, repeated class sets, repeated icons and text volume. In the paper real sites average depth 10.65 against 5.65 for LLM pages, and models reuse the same icon sets and write about 5.9x less content. Treat flags as a reason to look closer and vary the structure, not as a verdict.
 
-## Learnings from the TRACE(R) poster remake (added 2026-12-05, LIKE 5)
-A near-exact code-drawn remake of a flat graphic poster earned "huge huge like". What worked:
+## Craft lessons from poster and cover remakes (general)
+Distilled from several code-drawn and hybrid remakes of posters and album covers. These are technique notes only. Personal verdicts, ratings and quotes stay in the user's private canon store, never here.
 
-1. **Close known gaps before the user sees it.** The first draft was held back with a listed gap set (fonts, wordmark letters, butterfly detail, orbit shape, sparkles). The fixed version got the 5. Log gaps with `gap add`, close with `gap close --by`, then `critic record` and `deliver`.
-2. **Overlay-diff nudging.** Render, diff against the reference, nudge shapes by eye, repeat. Mismatch fell from 22% to 8.6% in the hardest region. Compare and nudge, never extract outlines or use the reference as a stencil.
-3. **Find the real fonts.** Test free candidates against the reference text bounding boxes. Space Mono matched mono body copy within 1-2 px, Barlow Condensed Bold matched the condensed labels.
-4. **Fit, do not guess, curves.** Fit ellipse parameters (centre, axes, tilt) to a reference curve. A guessed "egg shape" was wrong, plain ellipses matched. Disclose that the parameters were measured.
-5. **Random edge jitter makes speckle.** For a jagged pixel look use a coarse pixel grid snap on hand-placed polygons instead.
-6. **Critic scores are 0-3 composition, 0-3 palette_material, 0-2 type, 0-1 object, 0-1 story.** Say when the score is a self-score and not a fresh judge.
-7. Disclose measured items (grid positions, wordmark extents, curve fits) alongside what is pure code.
+### Close known gaps before the user sees it
+1. Hold a draft back with a listed gap set (fonts, wordmark letters, small details, orbit shape, sparkles). Log gaps with `gap add`, close with `gap close --by`, then `critic record` and `deliver`. The fixed version beats the first draft.
+2. Overlay-diff nudging: render, diff against the reference, nudge shapes by eye, repeat. Compare and nudge; never extract outlines or use the reference as a stencil.
+3. Find the real fonts by testing free candidates against the reference text bounding boxes. Fit, do not guess, curves: fit ellipse parameters (centre, axes, tilt) to a reference curve.
+4. For a jagged pixel look use a coarse pixel grid snap on hand-placed polygons, not random edge jitter.
+5. Critic scores are 0-3 composition, 0-3 palette_material, 0-2 type, 0-1 object, 0-1 story. Say when a score is a self-score and not a fresh judge.
+6. Disclose measured items (grid positions, wordmark extents, curve fits) alongside what is pure code.
 
-## Learnings from the Internet Misfits cover remake (added 2026-12-06, LIKE 4)
-A code-drawn remake of a glitch-dithered Earth cover (headline, 5x3 cell grid, textured globe) took five versions. The verdicts taught the following.
+### Dithered and glitch imagery (clouds, haze, texture)
+1. Name a visual feature the way the user names it, then study zoomed crops of exactly that region in the reference before building it.
+2. Clouds in dithered imagery are hard-thresholded masses, not soft haze: near two-tone against saturated colour, salt-and-pepper edges, short diagonal slashes, thin streaks near the limb. Build them as a threshold of layered noise (large patches + stretched streak noise + 1px and 0.5px grit), not as blended alpha.
+3. Smooth domain-warped swirls read as marbling. Fine, fragmented, speckled streaks read as the real thing.
+4. A colour haze is an overlay whose strength rises across the disc toward one limb. Put stripe and stipple textures on top so they show through.
+5. Texture goes on last: stripe interlace and stipple dither after haze and clouds.
+6. Rotated noise leaves wedge artifacts. Make the tile 1.5x larger and crop the centre.
+7. Measure text extents (x range, y range), not shapes. Fit the font by stretching a similar typeface to those boxes, and disclose the font is a stand-in. Re-measure after adding a stroke, since stroke inflates cap height.
 
-1. **Name a visual feature by what the user calls it, then study it in the reference.** The user said "red fog, white fog isn't visible", then "clouds of Earth seen from space". Look at zoomed crops of exactly that region before building it. Do not guess from the name.
-2. **Reference clouds in dithered imagery are hard-thresholded masses, not soft haze.** Near two-tone cream against saturated colour, salt-and-pepper edges, short diagonal slashes, thin streaks near the limb. Build them as a threshold of layered noise (large patches + stretched streak noise + 1px and 0.5px grit), not as blended alpha.
-3. **Smooth domain-warped swirls read as marbling.** They got "still horrible". Fine, fragmented, speckled streaks got "Perfect".
-4. **Red haze is a colour overlay that grows toward one limb.** Blend toward the poster's red with strength rising across the disc, then put stripe and stipple textures on top so they show through.
-5. **Texture goes on last.** Apply stripe interlace and stipple dither after haze and clouds so the grit sits on everything.
-6. **Rotated noise leaves wedge artifacts.** Rotating a noise tile fills the corners with a flat colour. Make the tile 1.5x larger and crop the centre.
-7. **Measure text extents, not shapes.** Bounding boxes of headline lines and label (x range, y range) from the reference are fine to measure. Fit the font by stretching a similar neo-grotesque (Inter Bold) to those boxes, and disclose the font is a stand-in.
-8. **Check size after stroke.** Added stroke inflates cap height. Re-measure the render with the same bbox method and adjust.
-
-## Learnings from the TYRON album cover remake (added 2026-12-06, LIKE 4)
-A fully code-drawn remake of a photo-based album cover earned a strength-4 dislike ("No it sucks... You must use code drawn only at times when nothing real life is present in the image... Use photocraft and/or ai"). The hybrid rebuild earned "Bro i love it. Now this is what i want" (LIKE 4). The rule and what worked:
-
-1. **Code-drawn rendering is only for flat graphics (type, arcs, icons) and for images where nothing real-life is present.** Any real-life element (trees, grass, people, fruit, sky, scenery) must be photocraft and/or AI-generated.
-2. **Split the build per element.** Generate an AI photo plate of the real-life scene first, then draw the flat graphics on top in code at measured positions. Lighter grain over the composite ties the two layers together.
-3. **Prompt the plate for composition and no text.** Name the anchors the layout needs (trunk at horizontal center, figure seated at its base) and ask for no text, so the code overlays stay legible.
-4. **Measured overlays can collide with AI reality.** An arc measured from the reference crossed the AI canopy's leaves. Nudge overlay positions so text sits on sky or flat areas the way the reference does; the measured value is a starting point, not a law.
-5. **Verify every text zone in zoomed crops against the reference before sending.** Side-by-side full views miss overlaps; crops caught three text collisions and one lost word.
-6. **Match the reference's quirks, not just its layout.** The reference sets one credit line upside down; catching that detail required a tight crop of that zone.
-7. Disclose with every delivery which parts are AI-generated and which are code-drawn, and that layout positions were measured (never traced or extracted).
+### Hybrid rule: photo elements need photo or AI plates
+1. Code-drawn rendering is for flat graphics (type, arcs, icons) and for images where nothing real-life is present. Real-life elements (trees, grass, people, fruit, sky, scenery) should be photocraft and/or AI-generated.
+2. Split the build per element: generate an AI photo plate of the real-life scene first, then draw the flat graphics on top in code at measured positions. A light grain over the composite ties the layers together.
+3. Prompt the plate for composition and no text. Name the anchors the layout needs (for example a trunk at horizontal centre) so the code overlays stay legible.
+4. Measured overlays can collide with generated content. Nudge overlay positions so text sits on sky or flat areas; the measured value is a starting point.
+5. Verify every text zone in zoomed crops against the reference before sending. Side-by-side full views miss overlaps and lost words.
+6. Match the reference's quirks, such as a line set upside down, with a tight crop of that zone.
+7. Disclose with every delivery which parts are AI-generated and which are code-drawn, and that layout positions were measured, never traced.
