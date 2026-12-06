@@ -95,3 +95,14 @@ A code-drawn remake of a glitch-dithered Earth cover (headline, 5x3 cell grid, t
 6. **Rotated noise leaves wedge artifacts.** Rotating a noise tile fills the corners with a flat colour. Make the tile 1.5x larger and crop the centre.
 7. **Measure text extents, not shapes.** Bounding boxes of headline lines and label (x range, y range) from the reference are fine to measure. Fit the font by stretching a similar neo-grotesque (Inter Bold) to those boxes, and disclose the font is a stand-in.
 8. **Check size after stroke.** Added stroke inflates cap height. Re-measure the render with the same bbox method and adjust.
+
+## Learnings from the TYRON album cover remake (added 2026-12-06, LIKE 4)
+A fully code-drawn remake of a photo-based album cover earned a strength-4 dislike ("No it sucks... You must use code drawn only at times when nothing real life is present in the image... Use photocraft and/or ai"). The hybrid rebuild earned "Bro i love it. Now this is what i want" (LIKE 4). The rule and what worked:
+
+1. **Code-drawn rendering is only for flat graphics (type, arcs, icons) and for images where nothing real-life is present.** Any real-life element (trees, grass, people, fruit, sky, scenery) must be photocraft and/or AI-generated.
+2. **Split the build per element.** Generate an AI photo plate of the real-life scene first, then draw the flat graphics on top in code at measured positions. Lighter grain over the composite ties the two layers together.
+3. **Prompt the plate for composition and no text.** Name the anchors the layout needs (trunk at horizontal center, figure seated at its base) and ask for no text, so the code overlays stay legible.
+4. **Measured overlays can collide with AI reality.** An arc measured from the reference crossed the AI canopy's leaves. Nudge overlay positions so text sits on sky or flat areas the way the reference does; the measured value is a starting point, not a law.
+5. **Verify every text zone in zoomed crops against the reference before sending.** Side-by-side full views miss overlaps; crops caught three text collisions and one lost word.
+6. **Match the reference's quirks, not just its layout.** The reference sets one credit line upside down; catching that detail required a tight crop of that zone.
+7. Disclose with every delivery which parts are AI-generated and which are code-drawn, and that layout positions were measured (never traced or extracted).
