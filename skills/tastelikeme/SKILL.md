@@ -101,5 +101,5 @@ Distilled from several code-drawn and hybrid remakes of posters and album covers
 5. Verify every text zone in zoomed crops against the reference before sending. Side-by-side full views miss overlaps and lost words.
 6. Match the reference's quirks, such as a line set upside down, with a tight crop of that zone.
 7. Disclose with every delivery which parts are AI-generated and which are code-drawn, and that layout positions were measured, never traced.
-8. Detailed symbols and icons in a recreation go through PhotoCraft first (bezier paths, brushes), not hand-drawn code. When a build fails and gaps stay open or parity is not reached, rotate to a method not yet tried for that element (PhotoCraft, AI image gen, code); do not keep iterating one method.
+8. When a build fails and gaps stay open or parity is not reached, rotate to a method not yet tried for that element (PhotoCraft, AI image gen, code); do not keep iterating one method. PhotoCraft is one valid choice among these, not a default for any kind of element.
 
