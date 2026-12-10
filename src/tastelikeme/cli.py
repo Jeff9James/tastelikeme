@@ -3,7 +3,7 @@ missing; strict flags + --json for agents (or pass --non-interactive). The CLI n
 loops and never calls a model. The harness owns the loop; this owns state and verbs."""
 import argparse, datetime as dt, hashlib, json, re, sys, uuid
 from pathlib import Path
-from . import __version__, embed, prompts, sources, critic, spec as specmod, feasibility, slop as slopmod
+from . import __version__, embed, prompts, sources, critic, rotation, spec as specmod, feasibility, slop as slopmod
 from .store import Store, home, now, sid, append, read
 
 def interactive(a):
@@ -314,6 +314,7 @@ def render_brief(b):
     if missing:
         L.append("(no image file for: " + ", ".join(x["id"] for x in missing) + "; local file missing or URL dead. Re-ingest the file to attach it.)")
     L.append("\nCRITIC: before delivery run `tastelikeme critic prompt --piece P --target <bar id> --slot S`, give it to an independent agent, then `critic record`. Pass at 8/10; fix ALL gaps; stall rule applies.")
+    L.append("\nMEDIUM: log every gap with its region and medium (`gap add --region \"...\" --medium code|photocraft|ai-image`). A gap that survives two passes on one medium must switch to a medium not yet tried for that region.")
     L.append("\nSTYLE STUDY: read .tastelikeme/reference/style_study.md (system, type, texture, bar refs) before designing.")
     L.append(f"\nverdicts since last distill: {b['verdicts_since_distill']}" + ("  -> DISTILL DUE: run `tastelikeme distill`" if b["distill_due"] else ""))
     return "\n".join(L)
@@ -342,7 +343,7 @@ def cmd_next(a):
             "If brief.images has paths, open each image with your vision tool BEFORE generating; the descriptions are summaries, the images are the taste.",
             "Generate the piece using the brief as taste. Purpose is a tag, not a taste category.",
             "Log it: tastelikeme log --request <request> --purpose <purpose> --text <content> | --file <path>",
-            "GATE: before showing the user anything run `tastelikeme gap add` for every difference vs the reference, then `tastelikeme deliver --piece <id>`. If it refuses, iterate; never send a piece you know is weaker.", "Ask the user for a verdict, then: tastelikeme verdict --piece <id> --up|--down [--feedback ...]"]}); return
+            "GATE: before showing the user anything run `tastelikeme gap add` for every difference vs the reference (name the region and medium: --region \"...\" --medium code|photocraft|ai-image), then `tastelikeme deliver --piece <id>`. If it refuses, iterate; never send a piece you know is weaker. A gap that survives two passes on one medium switches medium for that region, not a third tweak.", "Ask the user for a verdict, then: tastelikeme verdict --piece <id> --up|--down [--feedback ...]"]}); return
     print(render_brief(b))
     print(f"\n## Generate\npurpose: {purpose}. cadence: {d['cadence']} (due: {d['due']}).")
     print("Make the piece, then run: tastelikeme log --request \"...\" --purpose %s --text \"...\"  (or --file PATH)" % purpose)
@@ -500,14 +501,39 @@ def cmd_slop(a):
     out(a, r, f"elements {r['elements']}, depth max {r['max_depth']} mean {r['mean_depth']}, class sets {r['distinct_class_sets']}\n" + "\n".join("- " + f for f in r["flags"]) + f"\n{r['verdict']}")
 
 def cmd_gap(a):
-    """Shortfall ledger. Any difference you notice between the piece and the reference is a gap, and open gaps block `deliver`."""
+    """Shortfall ledger. Any difference you notice between the piece and the reference is a gap, and open gaps block `deliver`.
+    Naming the region and the medium records one pass, which is what forces a medium switch after two."""
     s = store(a); path = s.root / "gaps.jsonl"; gs = _gaps(s)
     if a.action == "add":
         if not (a.piece and a.text): die("gap add needs --piece and --text")
         if a.piece not in s.generations(): die(f"unknown piece {a.piece}; log it first", 1)
+        if a.region and not a.medium:
+            die("gap add with --region needs --medium (code, photocraft, ai-image): a region's pass counts against the medium that made it")
         gid = f"g{len(gs) + 1}"
-        append(path, {"op": "gap", "id": gid, "piece": a.piece, "text": a.text})
-        out(a, {"gap": gid, "piece": a.piece, "open": True}, f"gap {gid} logged for {a.piece}. It blocks delivery until fixed in a new piece and closed.")
+        rec = {"op": "gap", "id": gid, "piece": a.piece, "text": a.text}
+        rot = None
+        if a.region:
+            reg, med = rotation.region(a.region), rotation.medium(a.medium)
+            ok, why, before = rotation.check(s, reg, med)
+            if not ok: die(why, 1)
+            rec.update(region=reg, medium=med)
+            append(path, rec)
+            rot = {**rotation.state(rotation.passes(read(path)).get(reg, [])), "region": reg}
+            if before["medium"] and before["medium"] != med:
+                step = (f"medium switch: region '{reg}' moved from {before['medium']} to {med}"
+                        + (f" after {before['run']} passes on {before['medium']}" if before["run"] >= rotation.MAX_PASSES else ""))
+                n = len([x for x in read(s.steps_p) if x.get("piece") == a.piece]) + 1
+                append(s.steps_p, {"op": "step", "piece": a.piece, "n": n, "text": step, "file": None})
+                rot.update(switched_from=before["medium"], step=step)
+        else:
+            append(path, rec)
+        out(a, {"gap": gid, "piece": a.piece, "open": True, "rotation": rot},
+            f"gap {gid} logged for {a.piece}. It blocks delivery until fixed in a new piece and closed."
+            + (f"\nregion '{rot['region']}': {rot['run']} pass(es) on {rot['medium']}"
+               + (f", untried there: {', '.join(rot['untried'])}" if rot["untried"] else ", every medium tried")
+               + (f"\nstep logged: {rot['step']}" if rot.get("step") else "")
+               if rot else
+               "\nName the region and medium next time (--region \"headline words\" --medium code) so a second pass on one medium forces a switch."))
     elif a.action == "none":
         if not (a.piece and a.text): die("gap none needs --piece and --text: what you compared at full size and found equal")
         if a.piece not in s.generations(): die(f"unknown piece {a.piece}; log it first", 1)
@@ -523,8 +549,15 @@ def cmd_gap(a):
         out(a, {"gap": a.id, "open": False}, f"gap {a.id} closed by {a.by}")
     else:
         rows = [g for g in gs.values() if (not a.piece or g["piece"] == a.piece)]
-        out(a, {"gaps": rows, "open": sum(g["open"] for g in rows)},
-            "\n".join(f"[{'open' if g['open'] else 'closed'}] {g['id']} {g['piece']}: {g['text']}" for g in rows) or "(no gaps)")
+        rots = rotation.regions(s)
+        out(a, {"gaps": rows, "open": sum(g["open"] for g in rows), "rotations": rots},
+            "\n".join(f"[{'open' if g['open'] else 'closed'}] {g['id']} {g['piece']}"
+                       + (f" ({g['region']} on {g['medium']})" if g.get("region") else "")
+                       + f": {g['text']}" for g in rows)
+            + "".join(f"\n{'STALLED, switch medium' if st['stalled'] else 'ok'} {reg}: "
+                       + ", ".join(f"{m} x{n}" for m, n in st["counts"].items())
+                       + (f" | untried: {', '.join(st['untried'])}" if st["untried"] else " | every medium tried")
+                       for reg, st in rots.items()) or "(no gaps)")
 
 def cmd_deliver(a):
     """Delivery gate. Refuses to mark a piece deliverable while any known shortfall is open or no comparison was logged."""
@@ -541,6 +574,22 @@ def cmd_deliver(a):
         problems.append(f"{len(openg)} open gap(s): " + "; ".join(g["text"] for g in openg) + ". Fix them in a new piece, log it, close each gap with --by, then deliver the NEW piece.")
     if crit and crit[-1]["total"] < critic.PASS_AT and not a.with_open_gaps:
         problems.append(f"critic scored {crit[-1]['total']}/10, below {critic.PASS_AT}. Iterate.")
+    # Medium rotation: a region stuck on one medium for two passes cannot go on with that medium,
+    # and its gap cannot be waived while a medium is still untried for it.
+    rots = rotation.regions(s); hard = []
+    for g in gs:
+        st = rots.get(g.get("region") or "")
+        if not st or not st["stalled"] or not st["untried"]:
+            continue
+        hard.append(f"gap {g['id']} sits in region '{g['region']}', which has failed {st['run']} passes on {st['medium']}. "
+                    f"That medium is not working there: switch to a medium not yet tried for it "
+                    f"({', '.join(st['untried'])}) and log that pass with `gap add --region \"{g['region']}\" --medium <new medium>`; "
+                    f"the switch is written into the step log. Do not tweak the same medium a third time, "
+                    f"and do not declare the gap unfixable before another medium has tried it.")
+    if hard:
+        out(a, {"deliverable": False, "problems": hard + problems, "rotations": rots},
+            "NOT DELIVERABLE. Do not send this to the user.\n- " + "\n- ".join(hard)
+            + "\nThe medium switch is a step, not a suggestion: a gap that survives two passes on one medium changes medium."); sys.exit(1)
     if problems and not (a.with_open_gaps and a.reason):
         out(a, {"deliverable": False, "problems": problems},
             "NOT DELIVERABLE. Do not send this to the user.\n- " + "\n- ".join(problems)
@@ -629,7 +678,7 @@ def build():
     q = add("critic", cmd_critic, "independent critic loop vs a bar image: prompt | record | show | calibrate (critic must pass what the user liked and fail what they disliked)"); q.add_argument("action", choices=["prompt", "record", "show", "calibrate"])
     q.add_argument("--piece"); q.add_argument("--target", help="canon id or image path of the bar image (never an AI-generated target)"); q.add_argument("--slot", help="brief family, e.g. Z, so rounds and prior verdicts chain")
     q.add_argument("--scores", help='JSON, keys: composition, palette_material, type, object, story'); q.add_argument("--gap", action="append"); q.add_argument("--round", type=positive_int); q.add_argument("--rethought", action="store_true")
-    q = add("gap", cmd_gap, "ledger of known shortfalls vs the reference: add | close | list. Open gaps block deliver"); q.add_argument("action", choices=["add", "close", "list", "none"])
+    q = add("gap", cmd_gap, "ledger of known shortfalls vs the reference: add | close | list. Open gaps block deliver; --region + --medium count a pass and force a medium switch after two"); q.add_argument("action", choices=["add", "close", "list", "none"]); q.add_argument("--region", help="the part of the piece the gap sits in (headline words, the hands)"); q.add_argument("--medium", help="the medium that made this pass: code, photocraft, ai-image (or your own name)")
     q.add_argument("--piece"); q.add_argument("--text"); q.add_argument("--id"); q.add_argument("--how"); q.add_argument("--by")
     q = add("deliver", cmd_deliver, "gate: refuses while a known gap is open or no comparison was logged"); q.add_argument("--piece", required=True)
     q.add_argument("--with-open-gaps", action="store_true"); q.add_argument("--reason")

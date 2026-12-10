@@ -156,4 +156,22 @@ Added after a remake went out with its gaps already known ("weaker than yours").
 3. Fix them in a NEW piece, `log` it, then `gap close --id G --by NEWPIECE --how "<what changed>"`. A gap can only be closed by a newer piece.
 4. Compare the new piece again and repeat. When truly equal, `gap none --piece NEW --text "<what I compared>"`.
 5. `tastelikeme deliver --piece NEW` exits non-zero ("NOT DELIVERABLE, do not send") while any gap is open or no comparison was logged. Only a deliverable piece goes to the user.
-6. If a gap cannot be fixed with the method, `deliver --with-open-gaps --reason "<why>"` is allowed, and the open gaps must be stated to the user with the piece.
+6. If a gap cannot be fixed with the method, `deliver --with-open-gaps --reason "<why>"` is allowed, and the open gaps must be stated to the user with the piece. Not allowed while a medium is still untried for that region (next section).
+
+### Medium rotation (a gap that survives two passes changes medium)
+
+A medium that is not producing a decent result does not get there with a third tweak. Added after a poster remake kept re-working the same code-drawn type across several passes while the words still had no tilt, when the fix was to change medium.
+
+A **pass** is one build of one region on one medium. Name both when you log a gap:
+
+```bash
+tastelikeme gap add --piece P --region "headline words" --medium code --text "the words are not tilted"
+```
+
+`--medium` takes `code`, `photocraft`, `ai-image`. Aliases (`pillow`, `code-to-image`, `ai`, `ai image gen`, `PhotoCraft`) fold into those three; any other name counts as its own medium. Several gaps in the same region of the same piece are one pass.
+
+- Two passes on one medium with the gap still open stall that region. A third `gap add` for it is refused unless it names a medium **not yet tried** there, and the error lists the untried ones.
+- The switch is written into the step log (`medium switch: region 'headline words' moved from code to photocraft after 2 passes on code`), so the next pass starts on the new medium and `brief` carries the process.
+- `deliver` reports every stalled region and refuses `--with-open-gaps` while a medium is still untried for it. Trying the remaining medium comes before declaring a gap unfixable.
+- `gap list` shows each region's passes per medium and which media are untried.
+- Gaps logged without `--region` and `--medium` still block delivery as before, but they do not count as passes.
