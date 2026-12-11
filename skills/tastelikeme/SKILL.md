@@ -116,7 +116,7 @@ Distilled from several code-drawn and hybrid remakes of posters and album covers
 1. When the user supplies a reference image, the reference is the spec. Percentage positions from a written brief are a starting point at best; on a 736x1041 poster the brief's percentages put the horizon and the copy off the reference's own ink. Measure the reference at its native size before the first build.
 2. Per-column ink profiles (first and last dark pixel in each column at a stated threshold), and the same per row, give position, width and edge shape in one read. Re-run the identical sampling on your render and quote both numbers; that pair is the proof, not a side-by-side.
 3. Judge small regions at 6x, not 2x. A 127x84 px element, one line of body copy or a single letter is unreadable at 2x. Crop both images at the same scale with nearest-neighbour resampling and put them side by side.
-4. Compare masks at native resolution as a measurement: silhouette bounding box, ink overlap, per-column profile. This stays measurement. Do not use the reference as a stencil, extract its outlines or clip artwork to its silhouette.
+4. Measurement is the only thing you may take from the reference: silhouette bounding box, per-row width profile, per-column ink profile, tone samples, ink fractions. Measuring is allowed; building from what you measured is not, unless you draw it yourself (see the next section).
 
 ### Texture and fine linework go on after the screen
 1. A halftone or dither re-quantises whatever you did to the tone underneath it. Grain, low-frequency tone transfer and streaks added before the screen get rounded away; added to the screened output they survive (measured sky grain std 3.50 against the reference's 3.69 after the screen).
@@ -126,3 +126,8 @@ Distilled from several code-drawn and hybrid remakes of posters and album covers
 ### Check the variable font's axes when type looks light or wide
 1. When a line renders lighter and wider than the reference, check the font's declared axis ranges before swapping the face. An out-of-range request (for example Weight or Width outside the font's declared 100-900 and 62-125) is silently clamped to the nearest valid instance, usually the lightest and widest.
 2. Set a valid pair (a heavy weight with a slightly condensed width matched the reference's body copy) and add a small stroke (1 px at build scale) to reach the reference's stroke weight. Disclose the face as a stand-in.
+
+### Reproduce from measurements, never from the reference's pixels
+1. The reference is for study. Masks, thresholded silhouettes, contour extraction, stencilling and pixel-derived bands taken from it are not allowed, disclosed or not. This is the author's standing rule (2026-11-26: "not an outline sheet or stencil for you"), reaffirmed 2026-12-11 when a piece that used them was accepted: that method is an exception on record, not a precedent.
+2. What compliance looks like: measure, then draw. Take the silhouette's bounding box and per-row width profile, tone ramps on a labelled grid, edge and crest raggedness statistics, screen pitch and dot radius, and ink fractions per zone. Reproduce the element from those numbers with generated or drawn geometry (code, PhotoCraft, an AI plate), then re-run the same sampling on your render and quote both sets.
+3. Never sample the reference's pixels into the render: no plates clipped to its silhouette, no blended bands taken from its image, no lifted letter masks. If the measurements will not reproduce an element, rotate medium; do not reach for the reference's pixels.
