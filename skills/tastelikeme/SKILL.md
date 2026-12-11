@@ -111,3 +111,18 @@ Distilled from several code-drawn and hybrid remakes of posters and album covers
 5. Compare texture at several scales, not one standard deviation: the spread of a patch minus a blur at 1.2, 2.5, 5 and 10 px separates fine grain from coarse blotches so each can be tuned. A compressed reference JPEG inflates its fine-scale energy; do not chase that part.
 6. A code-drawn plate can take the PhotoCraft noise pass and be laid back under its own coverage mask. The grain then matches the paper's, and the pass counts as the medium rotation for that region instead of a third pass in code.
 7. Guard every regional pass with a coverage mask and a pixel diff that must show zero changed pixels outside it, and state that in the ledger.
+
+### Measure the reference itself, per column
+1. When the user supplies a reference image, the reference is the spec. Percentage positions from a written brief are a starting point at best; on a 736x1041 poster the brief's percentages put the horizon and the copy off the reference's own ink. Measure the reference at its native size before the first build.
+2. Per-column ink profiles (first and last dark pixel in each column at a stated threshold), and the same per row, give position, width and edge shape in one read. Re-run the identical sampling on your render and quote both numbers; that pair is the proof, not a side-by-side.
+3. Judge small regions at 6x, not 2x. A 127x84 px element, one line of body copy or a single letter is unreadable at 2x. Crop both images at the same scale with nearest-neighbour resampling and put them side by side.
+4. Compare masks at native resolution as a measurement: silhouette bounding box, ink overlap, per-column profile. This stays measurement. Do not use the reference as a stencil, extract its outlines or clip artwork to its silhouette.
+
+### Texture and fine linework go on after the screen
+1. A halftone or dither re-quantises whatever you did to the tone underneath it. Grain, low-frequency tone transfer and streaks added before the screen get rounded away; added to the screened output they survive (measured sky grain std 3.50 against the reference's 3.69 after the screen).
+2. Draw thin rules, small type and single-pixel strokes after the screen too, or they break into dots.
+3. Screen parameters are measurable and belong in the spec: match the dot radius to the reference's dot size at output scale (radius 6 at a 1.86x build gave 3.65 px against the reference's 3.80), and compensate the tone you feed it (+0.016 in the mid water, x0.990 in the sky) so the screened result lands back on the reference's tone.
+
+### Check the variable font's axes when type looks light or wide
+1. When a line renders lighter and wider than the reference, check the font's declared axis ranges before swapping the face. An out-of-range request (for example Weight or Width outside the font's declared 100-900 and 62-125) is silently clamped to the nearest valid instance, usually the lightest and widest.
+2. Set a valid pair (a heavy weight with a slightly condensed width matched the reference's body copy) and add a small stroke (1 px at build scale) to reach the reference's stroke weight. Disclose the face as a stand-in.
