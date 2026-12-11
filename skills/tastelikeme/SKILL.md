@@ -10,6 +10,15 @@ You turn the user's saved references into a taste loop. The CLI stores and retri
 Run it as: `tastelikeme --json --non-interactive <command>`
 If it is not installed: `uvx --from git+https://github.com/Unselfisheologism/tastelikeme tastelikeme --json --non-interactive <command>`
 
+## Where the store lives (read this first)
+
+The store is the ledger: canon, verdicts, gaps, steps, generations. A store created in a scratch directory is not the canon, and a verdict written there never reaches the rubric or the critic.
+
+1. **Open the existing store; do not start a new one for real work.** When the work belongs to a canon that already exists (a private repo, a shared directory), check it out and point every command at it: `git clone <canon repo> ~/tastelikeme-canon`, then `tastelikeme --home ~/tastelikeme-canon/store ...`. The CLI also finds a canon by itself at `$TASTELIKEME_CANON`, `~/tastelikeme-canon`, `~/work/tastelikeme-canon` or `~/canon`.
+2. `init` refuses to start a second store while a canon exists on the machine. `--allow-new-store` is the only way past that check, and it is for a genuinely new canon, not for a scratch copy.
+3. `status` reports `root`, `store_source` and `is_canon`. If `is_canon` is false while `canon_store` is set, stop and fix the path before writing anything.
+4. A store under `/tmp` is scratch. Fine for trying the CLI, never for a round whose verdicts belong to the user's canon.
+
 ## Principles (the author's design, 2026-11-17)
 
 1. **CLI, not MCP.** Every agent can run shell commands. Humans get interactive prompts. You use flags and `--json`.
@@ -25,7 +34,7 @@ If it is not installed: `uvx --from git+https://github.com/Unselfisheologism/tas
 
 ## Setup
 
-1. `init` once. Set the cadence with `config --set cadence=<3d|weekly|off>`.
+1. `init` once, for a new canon only (see Where the store lives). Set the cadence with `config --set cadence=<3d|weekly|off>`.
 2. `ingest <pinterest-export|folder|arena|x-export|pinterest> <target>`. For Pinterest use `pinterest-export` with the data export zip (Settings, Privacy and data, Request your data).
 3. `prompt` returns undescribed items and a creative-director prompt. Look at each item and describe subject, palette, composition, mood and why it works. Save with `describe --stdin` (JSON lines `{"id","description"}`).
 4. `canon` shows the emergent clusters. Optionally `label <cluster> "<name>"`.

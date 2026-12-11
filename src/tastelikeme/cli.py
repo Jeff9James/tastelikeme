@@ -4,7 +4,7 @@ loops and never calls a model. The harness owns the loop; this owns state and ve
 import argparse, datetime as dt, hashlib, json, re, sys, uuid
 from pathlib import Path
 from . import __version__, embed, prompts, sources, critic, rotation, spec as specmod, feasibility, slop as slopmod
-from .store import Store, home, now, sid, append, read
+from .store import Store, home, resolve, discover_canon, now, sid, append, read
 
 def interactive(a):
     return sys.stdin.isatty() and sys.stdout.isatty() and not a.non_interactive and not a.json
@@ -27,9 +27,13 @@ def ask(a, val, label, default=None):
     die(f"missing {label} (pass the flag, or run in a terminal for prompts)")
 
 def store(a, need=True):
-    s = Store(home(a.home))
+    root, _ = resolve(a.home)
+    s = Store(root)
     if need and not s.exists():
-        die(f"no taste store at {s.root}. Run: tastelikeme init", 1)
+        canon = discover_canon()
+        hint = (f"; the canon store is at {canon}. Pass --home {canon} or set TASTELIKEME_CANON={canon}"
+                if canon and canon != s.root else ". Run: tastelikeme init")
+        die(f"no taste store at {s.root}{hint}", 1)
     return s
 
 # ---------- embedding helpers ----------
@@ -113,7 +117,13 @@ def verdict_progress(s):
 
 # ---------- commands ----------
 def cmd_init(a):
-    s = Store(home(a.home))
+    root, source = resolve(a.home)
+    s = Store(root)
+    canon = discover_canon()
+    if canon and canon != s.root and not a.allow_new_store:
+        die(f"a canon store already exists at {canon}; refusing to start a second store at {s.root}. "
+            f"Run with --home {canon} (or set TASTELIKEME_CANON={canon}) so verdicts, gaps and steps land in the canon. "
+            f"For a genuinely new canon of your own, pass --allow-new-store.", 1)
     c = s.config() if s.exists() else {}
     cad = ask(a, a.cadence, "Generation cadence (daily, weekly, 3d, 12h, off)", c.get("cadence", "weekly"))
     c.update(cadence=cad, distill_every=a.distill_every or c.get("distill_every", 20))
@@ -639,14 +649,20 @@ def cmd_spec(a):
 
 def cmd_status(a):
     s = store(a); items = s.canon().values()
-    d = {"root": str(s.root), "canon": len(items), "undescribed": sum(1 for i in items if not i.get("description")),
+    root, source = resolve(a.home)
+    canon = discover_canon()
+    d = {"root": str(s.root), "store_source": source, "canon_store": str(canon) if canon else None,
+         "is_canon": bool(canon and canon == s.root),
+         "canon": len(items), "undescribed": sum(1 for i in items if not i.get("description")),
          "generations": len(s.generations()), "verdicts": len(s.verdicts()), "embedder": active_backend(s),
          "config": s.config(), "due": gens_due(s)}
+    if canon and canon != s.root:
+        d["warning"] = f"this store is not the canon; the canon is at {canon}. Verdicts written here will not reach it."
     out(a, d)
 
 def build():
     p = argparse.ArgumentParser(prog="tastelikeme", description="Taste canon CLI: primitives for your own agent. No API keys, no model calls.")
-    p.add_argument("--home", help="store dir (default ./.tastelikeme or $TASTELIKEME_HOME)")
+    p.add_argument("--home", help="store dir (default: a canon checkout if one is found, else $TASTELIKEME_HOME, else ./.tastelikeme)")
     p.add_argument("--json", action="store_true", help="machine-readable output (agents)")
     p.add_argument("--non-interactive", action="store_true", help="never prompt")
     p.add_argument("--version", action="version", version=__version__)
@@ -654,6 +670,7 @@ def build():
     def add(name, fn, help):
         q = sp.add_parser(name, help=help); q.set_defaults(fn=fn); return q
     q = add("init", cmd_init, "create the store"); q.add_argument("--cadence"); q.add_argument("--distill-every", type=positive_int)
+    q.add_argument("--allow-new-store", action="store_true", help="start a store even when a canon store already exists on this machine")
     q = add("config", cmd_config, "show or set config"); q.add_argument("--set", metavar="KEY=VALUE")
     q = add("ingest", cmd_ingest, "add saved content"); q.add_argument("source", choices=list(sources.SOURCES)); q.add_argument("target")
     q.add_argument("--no-prompt", action="store_true"); q.add_argument("--batch", type=positive_int, default=25)

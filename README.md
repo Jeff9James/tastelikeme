@@ -29,7 +29,7 @@ tastelikeme verdict --piece <id> --down       # asks one question: which part mi
 tastelikeme brief --request "..."             # the rubric + best liked/disliked exemplars
 ```
 
-The store lives in `./.tastelikeme` (override with `--home` or `$TASTELIKEME_HOME`).
+The store lives in `./.tastelikeme`, unless a canon checkout is found first: `--home` wins, then `$TASTELIKEME_HOME`, then `$TASTELIKEME_CANON` / `~/tastelikeme-canon` / `~/work/tastelikeme-canon` / `~/canon`, then `./.tastelikeme`. `init` refuses to start a second store while a canon exists on the machine (`--allow-new-store` overrides); `status` reports `store_source` and `is_canon`.
 
 ## Sources (pluggable, in `src/tastelikeme/sources.py`)
 

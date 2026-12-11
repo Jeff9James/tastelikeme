@@ -5,8 +5,42 @@ from pathlib import Path
 
 IMG_EXT = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff'}
 
+# Where a canon checkout usually lives. The store is store/ inside the canon repo.
+CANON_ENV = "TASTELIKEME_CANON"
+CANON_HINTS = ("~/tastelikeme-canon", "~/work/tastelikeme-canon", "~/canon")
+
+def _as_store(path):
+    """Return the store dir inside a canon checkout, or None when there isn't one."""
+    p = Path(path).expanduser()
+    for cand in (p / "store", p):
+        if (cand / "canon.jsonl").exists():
+            return cand.resolve()
+    return None
+
+def discover_canon():
+    """The canon store on this machine, if one is checked out. $TASTELIKEME_CANON first,
+    then the usual checkout paths. A fresh machine has none and gets None."""
+    env = os.environ.get(CANON_ENV)
+    if env:
+        found = _as_store(env)
+        if found: return found
+    for hint in CANON_HINTS:
+        found = _as_store(hint)
+        if found: return found
+    return None
+
+def resolve(override=None):
+    """(store dir, where it came from). An explicit --home or $TASTELIKEME_HOME always wins;
+    otherwise a canon checkout wins over a throwaway ./.tastelikeme."""
+    if override: return Path(override).expanduser().resolve(), "--home"
+    env = os.environ.get("TASTELIKEME_HOME")
+    if env: return Path(env).expanduser().resolve(), "$TASTELIKEME_HOME"
+    canon = discover_canon()
+    if canon: return canon, "canon"
+    return Path(".tastelikeme").resolve(), "default"
+
 def home(override=None):
-    return Path(override or os.environ.get("TASTELIKEME_HOME") or ".tastelikeme").resolve()
+    return resolve(override)[0]
 
 def now():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -49,7 +83,7 @@ class Store:
         self.config_p = self.root / "config.json"
         self.assets = self.root / "assets"
 
-    def exists(self): return self.config_p.exists()
+    def exists(self): return self.config_p.exists() or self.canon_p.exists()
 
     def init(self):
         self.root.mkdir(parents=True, exist_ok=True)
