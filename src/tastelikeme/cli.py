@@ -15,6 +15,9 @@ def out(a, obj, text=None):
     else:
         print(text if text is not None else json.dumps(obj, ensure_ascii=False, indent=2))
 
+STUB_REQUEST = "(not logged: the verdict came before the piece was logged)"
+
+
 def die(msg, code=2):
     print(f"error: {msg}", file=sys.stderr); sys.exit(code)
 
@@ -368,7 +371,11 @@ def cmd_log(a):
     if a.file is not None and not Path(a.file).expanduser().is_file():
         raise ValueError(f"generated file does not exist: {a.file}")
     pid = a.id or uuid.uuid4().hex[:16]
-    if pid in s.generations(): raise ValueError(f"piece id already exists: {pid}")
+    prior = s.generations().get(pid)
+    if prior is not None and not prior.get("stub"):
+        raise ValueError(f"piece id already exists: {pid}")
+    if prior is not None and a.file is None:
+        a.file = prior.get("file")  # completing a stub: keep whatever it already knew
     append(s.gens_p, {"op": "generation", "id": pid, "request": req, "purpose": a.purpose or "unspecified", "text": text, "file": a.file})
     out(a, {"piece": pid}, f"logged piece {pid}")
 
@@ -379,7 +386,7 @@ def cmd_verdict(a):
         for g in list(gens.values())[-8:]: print(f"  {g['id']}  {g['request'][:60]}")
         piece = ask(a, None, "piece id")
     piece = piece or die("missing --piece")
-    if piece not in gens: die(f"unknown piece {piece}; log it first with: tastelikeme log", 1)
+    unknown = piece not in gens
     vd = "up" if a.up else "down" if a.down else None
     existing = {v["piece"]: v for v in s.verdicts()}
     if vd is None and piece in existing and (a.feedback or a.aspect):
@@ -399,6 +406,13 @@ def cmd_verdict(a):
             fb = asp
         else:
             followup = prompts.FOLLOWUP
+    if unknown:
+        # A verdict is the one record that cannot be rebuilt later, so never refuse it over bookkeeping
+        # order: write the generation it attaches to, and say so. `log --id <piece>` fills the stub in.
+        append(s.gens_p, {"op": "generation", "id": piece, "request": STUB_REQUEST,
+                          "purpose": "unspecified", "text": None, "file": None, "stub": True})
+        print(f"note: piece {piece} was not in the store; wrote a stub generation so the verdict is not lost. "
+              f"Complete it with: tastelikeme log --id {piece} --request \"...\" [--file <path>]", file=sys.stderr)
     rec = {"op": "verdict", "piece": piece, "verdict": vd, "feedback": fb, "aspect": asp}
     if a.strength: rec["strength"] = a.strength  # 1 mild .. 5 huge/love; the verdict's own ts is its date
     if a.quote: rec["quote"] = a.quote
@@ -406,6 +420,7 @@ def cmd_verdict(a):
     total, seen = verdict_progress(s)
     due = total - seen >= s.config().get("distill_every", 20)
     res = {"piece": piece, "verdict": vd, "strength": a.strength, "needs_followup": followup, "verdicts_total": total, "distill_due": due}
+    if unknown: res["generation_stub"] = True
     if followup:
         res["how"] = f"Ask the user, then run: tastelikeme verdict --piece {piece} --feedback \"<answer>\" [--aspect palette|layout|pacing|subject|tone]"
     out(a, res, f"verdict {vd} logged for {piece}" + (f"\nASK THE USER: {followup}\nthen: tastelikeme verdict --piece {piece} --feedback \"...\"" if followup else "") + ("\nrubric re-distill is due: tastelikeme distill" if due else ""))
