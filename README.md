@@ -175,3 +175,9 @@ tastelikeme gap add --piece P --region "headline words" --medium code --text "th
 - `deliver` reports every stalled region and refuses `--with-open-gaps` while a medium is still untried for it. Trying the remaining medium comes before declaring a gap unfixable.
 - `gap list` shows each region's passes per medium and which media are untried.
 - Gaps logged without `--region` and `--medium` still block delivery as before, but they do not count as passes.
+
+## Build kits
+
+Self-contained build kits for recurring visual work live beside the CLI, so a piece can be rebuilt without re-deriving its system.
+
+- [`reticle/`](reticle/) — the RETICLE poster series: palette, type roles, all-sky chart generator, dot-matrix texture script, and the 015 template.

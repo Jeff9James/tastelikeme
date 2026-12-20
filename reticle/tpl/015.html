@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reticle — No. 015</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="../fonts/local.css">
+<link rel="stylesheet" href="../fonts/newsreader-local.css">
+<style>
+  .sphere { position: absolute; inset: 0; width: 1080px; height: 1350px; }
+  .stars { position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(33,32,30,.55) 0 1.1px, transparent 1.7px);
+    background-size: 13px 13px;
+    -webkit-mask-image: radial-gradient(ellipse 300px 230px at 930px 940px, #000 0, transparent 76%);
+            mask-image: radial-gradient(ellipse 300px 230px at 930px 940px, #000 0, transparent 76%); }
+  .tag { left: 36px; top: 150px; }
+  .title { position: absolute; left: 34px; top: 212px; width: 340px; margin: 0;
+           font: 500 55px/1.04 var(--bh-mono-display); letter-spacing: -0.02em;
+           text-transform: uppercase; }
+  .rule { position: absolute; left: 36px; top: 424px; width: 210px; }
+  .serif { position: absolute; left: 36px; top: 452px; width: 300px; margin: 0;
+           font: 400 21px/1.2 var(--bh-serif); color: #2b2a27; }
+  .stats { position: absolute; left: 36px; top: 552px; width: 286px; }
+  .stats div { display: flex; justify-content: space-between; padding: 9px 0;
+               border-bottom: 1px solid #c9c8c4; font: 400 10.8px/1.2 var(--bh-mono);
+               letter-spacing: .1em; text-transform: uppercase; color: #3a3936; }
+  .stats div span:last-child { color: var(--bh-poster-ink); }
+  .note { position: absolute; left: 36px; top: 846px; width: 250px; }
+  .note2 { position: absolute; left: 36px; top: 1004px; width: 250px; }
+  .legend { position: absolute; left: 36px; top: 776px; width: 250px; }
+  .legend i { display: inline-block; width: 22px; height: 1px; background: #21201E;
+              vertical-align: middle; margin-right: 8px; }
+  .cta { position: absolute; left: 36px; top: 1176px; }
+  .craft { position: absolute; left: 595px; top: 488px; width: 200px; z-index: 2; }
+  .mark { position: absolute; left: 683px; top: 498px; width: 14px; height: 14px;
+          background: var(--bh-chartreuse); border: 1px solid var(--bh-poster-ink); z-index: 3; }
+  .lbl { position: absolute; z-index: 4; padding: 1px 5px; background: var(--bh-paper-cool);
+         font: 400 10.5px/1.35 var(--bh-mono); letter-spacing: .1em; text-transform: uppercase;
+         color: #3a3936; white-space: pre; }
+</style>
+</head>
+<body>
+<main class="poster">
+  {{SPHERE}}
+  <div class="stars"></div>
+  <img class="craft" src="../assets/craft-halftone-a.png" alt="">
+  <div class="mark"></div>
+
+  <div class="lbl" style="left:820px;top:530px">OBJ 04</div>
+  <div class="lbl" style="left:978px;top:488px">ALT 41.6</div>
+  <div class="lbl" style="left:700px;top:1128px">AZ 214.6</div>
+  <div class="lbl" style="left:436px;top:916px">22:41:06</div>
+  <div class="lbl" style="left:938px;top:576px">22:47:19</div>
+  <div class="lbl" style="left:868px;top:276px">0</div>
+  <div class="lbl" style="left:862px;top:1188px">180</div>
+
+  <div class="meta top">
+    <div>RETICLE<span class="l2">SKY SURVEY</span></div>
+    <div>POSTER<span class="l2">NO. 015</span></div>
+    <div>FIELD OP<span class="l2">HANLE, LADAKH</span></div>
+  </div>
+
+  <div class="tag">[015]</div>
+  <h1 class="title">The sky<br>is a ledger.</h1>
+  <div class="rule"></div>
+  <p class="serif">Twelve instruments keep one volume of sky, and a record of everything that crossed it.</p>
+
+  <div class="stats">
+    <div><span>Sites</span><span>12</span></div>
+    <div><span>Volume</span><span>1,180 sq deg</span></div>
+    <div><span>Passes / night</span><span>41</span></div>
+    <div><span>Object</span><span>04 / det 07</span></div>
+    <div><span>Frames held</span><span>412</span></div>
+    <div><span>Verdict</span><span>Unresolved</span></div>
+  </div>
+
+  <div class="legend micro">
+    <div><i></i>PASS TRACK</div>
+    <div><i style="height:0;border-top:1px dashed #21201E;background:none"></i>ELEVATION 30 / 60</div>
+  </div>
+
+  <p class="note micro">All-sky projection, 180 to 90 deg. Object 04 held for five minutes eighteen, then lost to the western ridge.</p>
+  <p class="note2 micro">The pass is held for ninety days and read twice. Neither reader sees the other's note.</p>
+
+  <div class="cta">Request the record</div>
+
+  <div class="meta bottom">
+    <div>STATUS<span class="r2">ARRAY 03 ACTIVE</span></div>
+    <div>SPAN<span class="r2">00:05:18</span></div>
+    <div>REV<span class="r2">1.4 / 11.2026</span></div>
+  </div>
+
+  <div class="grain"></div>
+</main>
+</body>
+</html>
